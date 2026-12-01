@@ -35,6 +35,9 @@ survive, how high they got before going broke, and the hands that ended it.
 | `-p key=value` | | strategy settings, e.g. `-p base_bet=10` |
 | `--stop-after N` | none | walk away once N hands have been played |
 | `--stop-style` | next-win | with `--stop-after`: `next-win` walks away at the first win from hand N on (never mid-progression), `exact` right at hand N |
+| `--loss-streak-stop K` | none | walk away after K losing bets in a row (ties don't count or reset) |
+| `--loss-limit X` / `--win-target X` | none | walk away once down / up $X from the start |
+| `--workers N` | all cores | parallel processes; results are identical for any N |
 
 ## Finding where to stop
 
@@ -48,11 +51,28 @@ sessions home ahead. It then re-runs that stop on fresh shoes (seed + 1) so the 
 isn't fitted to the cards it was chosen on, and writes `reports/<strategy>-stop.html`
 with the win-rate and average-result curves.
 
+## Big experiments
+
+`experiments/run_analysis.py` runs the full study (1M-session stop scan, stop-loss grid,
+progression caps, every strategy) into `results/analysis.json`; about 45 minutes on 4 cores.
+`experiments/build_analysis_report.py` turns that plus `research/results.json` into
+`reports/analysis.html`. `research/` holds the exact-EV card-counting and rebate studies.
+
+```bash
+PYTHONPATH=. python experiments/run_analysis.py          # or pick experiments: E1 E3 ...
+python experiments/build_analysis_report.py
+```
+
+For many walk-away rules at once on the same cards, use `baccarat.stops.evaluate_rules`.
+
 ## Strategies
 
 Each strategy is one file in `baccarat/strategies/`. It says what to bet next
 and updates itself after each result; see `alt_martingale.py` and the template
 in `baccarat/strategies/__init__.py`. New files are picked up automatically.
+
+`python -m baccarat list` shows all 12, including flat betting, Banker/Player
+martingale, Paroli, D'Alembert, Fibonacci, Oscar's Grind, 1-3-2-6 and follow-the-shoe.
 
 ### alt-martingale
 
