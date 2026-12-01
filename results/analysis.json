@@ -1,0 +1,34 @@
+{
+ "stop_scan": {
+  "levels": [
+   {
+    "sessions": 5000,
+    "seed": 1,
+    "best_n": 26,
+    "style": "next-win",
+    "ahead_pct": 92.2,
+    "plateau": [
+     16,
+     36
+    ],
+    "note": "earlier scan, supplied"
+   },
+   {
+    "sessions": 100000,
+    "seed": 21,
+    "best_n": 23,
+    "style": "next-win",
+    "ahead_pct": 92.198,
+    "plateau": [
+     17,
+     36
+    ],
+    "broke_pct": 2.491,
+    "avg": -3.097,
+    "hands": 24.0343,
+    "max_hands": 600
+   }
+  ]
+ },
+ "generated": "2026-12-01T12:31:58+00:00"
+}
