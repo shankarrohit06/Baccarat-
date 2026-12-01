@@ -33,7 +33,8 @@ _W, _L = ord("W"), ord("L")
 
 
 def stop_grid(limit: int = 1000) -> list[int]:
-    return list(range(1, 201)) + list(range(205, 501, 5)) + list(range(510, limit + 1, 10))
+    grid = list(range(1, 201)) + list(range(205, 501, 5)) + list(range(510, limit + 1, 10))
+    return [n for n in grid if n <= limit]
 
 
 def _cents(x: float) -> int:
