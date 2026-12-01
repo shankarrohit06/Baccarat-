@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import inspect
 import json
 import math
@@ -60,18 +61,40 @@ def _ceil_nice(v: float, parts: int = 5) -> float:
     return max(step, math.ceil(v / step) * step)
 
 
+def rule_texts(s) -> list[str]:
+    """The active walk-away rules in plain English, one sentence each."""
+    out = []
+    if s.stop_after:
+        out.append(style_text(s.stop_style, s.stop_after))
+    if s.loss_streak_stop:
+        k = s.loss_streak_stop
+        out.append("walk away after a losing bet" if k == 1 else
+                   f"walk away after {k} losing bets in a row (a tie neither counts nor breaks the run)")
+    if s.loss_limit is not None:
+        out.append(f"walk away as soon as you are down {money(s.loss_limit)} "
+                   f"(bankroll {money(s.bankroll - s.loss_limit)} or less)")
+    if s.win_target is not None:
+        out.append(f"walk away as soon as you are up {money(s.win_target)} "
+                   f"(bankroll {money(s.bankroll + s.win_target)} or more)")
+    return [t[:1].upper() + t[1:] for t in out]
+
+
 def stop_text(s) -> str:
-    return style_text(s.stop_style, s.stop_after) if s.stop_after else ""
+    return "; ".join(t[:1].lower() + t[1:] for t in rule_texts(s))
 
 
 def headline(study: Study, stats: dict) -> str:
     n, s = stats["sessions"], study.settings
     start = s.bankroll
     broke = stats["busted_pct"]
-    if s.stop_after:
-        how = (f"Stopping at the first win after hand {s.stop_after:,}" if s.stop_style == "next-win"
-               else f"Stopping right after hand {s.stop_after:,}")
-        lead = f"{how} sent {stats['ahead_pct']:.1f}% of sessions home ahead"
+    if s.has_walk_away_rules:
+        only_stop = s.stop_after and not (s.loss_streak_stop or s.loss_limit is not None or s.win_target is not None)
+        if only_stop:
+            how = (f"Stopping at the first win after hand {s.stop_after:,}" if s.stop_style == "next-win"
+                   else f"Stopping right after hand {s.stop_after:,}")
+            lead = f"{how} sent {stats['ahead_pct']:.1f}% of sessions home ahead"
+        else:
+            lead = f"With the walk-away rules in place, {stats['ahead_pct']:.1f}% of sessions went home ahead"
         if stats["final_mean"] < 0:
             return f"{lead}, but the average session still lost {money(-stats['final_mean'])}"
         return f"{lead}, and the average session made {money(stats['final_mean'])}"
@@ -165,21 +188,24 @@ def build_payload(study: Study, command: str = "", scan: dict | None = None) -> 
             j += 1
         survival.append([round(h, 1), round(100 * (n - j) / n, 2)])
 
-    if s.stop_after:
+    if s.has_walk_away_rules:
         finals = [r.final - start for r in study.sessions]
         hist = {"kind": "final", "bins": _bins(finals, min(finals), max(finals))}
     else:
         peaks = [r.peak - start for r in study.sessions]
         hist = {"kind": "peak", "bins": _bins(peaks, 0, _pct(peaks, 0.8), 12, overflow=True)}
 
-    table = study.example_loss if s.stop_after and study.example_loss else f
-    title = f"{cls.title} stopping point" if s.stop_after else f"{cls.title} simulation"
+    table = study.example_loss if s.has_walk_away_rules and study.example_loss else f
+    title = (f"{cls.title} stopping point" if s.stop_after else
+             f"{cls.title} with walk-away rules" if s.has_walk_away_rules else f"{cls.title} simulation")
     return {
         "title": title,
         "headline": headline(study, stats),
         "strategy": {"key": cls.key, "title": cls.title, "rules": cls.rules, "params": params},
-        "settings": vars(s),
+        "settings": dataclasses.asdict(s),
         "stop_text": stop_text(s),
+        "rule_texts": rule_texts(s),
+        "has_rules": s.has_walk_away_rules,
         "seed": study.seed,
         "command": command,
         "hands_per_hour": HANDS_PER_HOUR,
@@ -221,8 +247,8 @@ def text_summary(study: Study, payload: dict) -> str:
         f"{'no max' if not s.table_max else money(s.table_max) + ' max'}, "
         f"{s.decks} decks, {s.commission:.0%} Banker commission, when short: {s.when_short}",
     ]
-    if s.stop_after:
-        lines.append(f"Stop rule       {payload['stop_text']}")
+    for text in payload["rule_texts"]:
+        lines.append(f"Walk-away rule  {text}")
     lines += [
         f"Sessions        {st['sessions']:,} (seed {study.seed})",
         "",
@@ -261,9 +287,12 @@ def scan_summary(scan: dict) -> str:
     lines = [
         f"Stop-point scan: {scan['sessions']:,} sessions (seed {scan['seed']}), each played to the end with no stop.",
         "",
-        f"With no stop:   {ns['busted_pct']:.1f}% went broke. Hands before going broke: "
-        f"median {ns['busted_hands_median']:,.0f}, average {ns['busted_hands_mean']:,.0f}, "
-        f"middle 80% {ns['busted_hands_p10']:,.0f}-{ns['busted_hands_p90']:,.0f}.",
+        (f"With no stop:   {ns['busted_pct']:.1f}% went broke. Hands before going broke: "
+         f"median {ns['busted_hands_median']:,.0f}, average {ns['busted_hands_mean']:,.0f}, "
+         f"middle 80% {ns['busted_hands_p10']:,.0f}-{ns['busted_hands_p90']:,.0f}."
+         if ns["busted_hands_median"] is not None else
+         f"With no stop:   {ns['busted_pct']:.1f}% went broke; sessions lasted {ns['hands_median']:,.0f} hands "
+         f"(median), {ns['hands_mean']:,.0f} on average."),
         f"Best stop:      {style_text(b['style'], b['n'])} -> {b['ahead_pct']:.1f}% of sessions end ahead, "
         f"{b['broke_pct']:.1f}% go broke, average result {money(b['avg'], True)} over ~{b['hands']:.0f} hands.",
         f"                Any stop from hand {scan['plateau'][0]:,} to {scan['plateau'][1]:,} is within "

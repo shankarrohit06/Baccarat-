@@ -20,7 +20,7 @@ def _value(text: str):
             return cast(text)
         except ValueError:
             pass
-    return {"true": True, "false": False}.get(text.lower(), text)
+    return {"true": True, "false": False, "none": None}.get(text.lower(), text)
 
 
 def _common(cmd: argparse.ArgumentParser, sessions: int) -> None:
@@ -36,6 +36,14 @@ def _common(cmd: argparse.ArgumentParser, sessions: int) -> None:
     cmd.add_argument("--max-hands", type=int, default=100_000, help="stop a session that survives this long")
     cmd.add_argument("--when-short", choices=["all-in", "stop"], default="all-in",
                      help="if the next bet is more than you have: bet what's left, or stop (default all-in)")
+    cmd.add_argument("--loss-streak-stop", type=int, default=None, metavar="K",
+                     help="walk away after K losing bets in a row (a tie neither counts nor resets the run)")
+    cmd.add_argument("--loss-limit", type=float, default=None, metavar="X",
+                     help="walk away as soon as the bankroll is X or more below where it started")
+    cmd.add_argument("--win-target", type=float, default=None, metavar="X",
+                     help="walk away as soon as the bankroll is X or more above where it started")
+    cmd.add_argument("--workers", type=int, default=None, metavar="N",
+                     help="processes to use (default: one per CPU; results are the same for any N)")
     cmd.add_argument("--seed", type=int, default=1)
     cmd.add_argument("--out", default="reports", help="folder for the HTML report (default reports/)")
 
@@ -87,16 +95,22 @@ def main(argv: list[str] | None = None) -> int:
         key, _, val = item.partition("=")
         params[key.strip()] = _value(val.strip())
 
-    settings = Settings(bankroll=args.bankroll, table_min=args.table_min, table_max=args.table_max,
-                        commission=args.commission, decks=args.decks, max_hands=args.max_hands,
-                        when_short=args.when_short)
+    try:
+        settings = Settings(bankroll=args.bankroll, table_min=args.table_min, table_max=args.table_max,
+                            commission=args.commission, decks=args.decks, max_hands=args.max_hands,
+                            when_short=args.when_short, loss_streak_stop=args.loss_streak_stop,
+                            loss_limit=args.loss_limit, win_target=args.win_target)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     command = "python -m baccarat " + " ".join(shlex.quote(a) for a in (argv if argv is not None else sys.argv[1:]))
     scan_result, seed, name = None, args.seed, cls.key
 
     if args.cmd == "find-stop":
         t0 = time.time()
         scan_result = stops.scan(cls, params, settings, sessions=args.sessions, seed=args.seed,
-                                 grid=stops.stop_grid(args.up_to), progress=_progress("scanning"))
+                                 grid=stops.stop_grid(args.up_to), progress=_progress("scanning"),
+                                 workers=args.workers)
         _done("scanned", args.sessions, t0)
         print(scan_summary(scan_result))
         best = scan_result["best"]
@@ -108,9 +122,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.stop_after:
         settings = dataclasses.replace(settings, stop_after=args.stop_after, stop_style=args.stop_style)
         name = f"{cls.key}-stop{args.stop_after}"
+    for flag, tag in ((args.loss_streak_stop, "streak"), (args.loss_limit, "loss"), (args.win_target, "win")):
+        if flag is not None:
+            name += f"-{tag}{flag:g}"
 
     t0 = time.time()
-    study = run_study(cls, params, settings, sessions=args.sessions, seed=seed, progress=_progress("simulating"))
+    study = run_study(cls, params, settings, sessions=args.sessions, seed=seed, progress=_progress("simulating"),
+                      workers=args.workers)
     _done("simulated", args.sessions, t0)
     print(file=sys.stderr)
     payload = build_payload(study, command, scan=scan_result)

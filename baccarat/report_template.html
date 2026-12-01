@@ -192,24 +192,25 @@ function placeTip(tip, x, y, W) {
 function tipText(tip, strong, ...lines) {
   tip.replaceChildren(el('strong', null, strong), ...lines.filter(Boolean).map(t => el('span', null, t)));
 }
-const STOP = ST.stop_after, SC = D.scan, T = D.table;
-const mostlyBroke = S.busted_pct >= 50 && !STOP;
+const STOP = ST.stop_after, RULES = D.has_rules, SC = D.scan, T = D.table;
+const mostlyBroke = S.busted_pct >= 50 && !RULES;
 const sessionNo = '#' + (F.index + 1);
+const WALKED = ['stopped', 'loss_streak', 'loss_limit', 'win_target'];
 const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---- header text and figures
 $('headline').textContent = D.headline + '.';
 const base = D.strategy.params.base_bet;
 const strat = `${D.strategy.title}${base != null ? ` with a ${money(base)} base bet` : ''}`;
-$('sub').textContent = STOP
-  ? `${strat}, plus a stop rule: ${D.stop_text}. ${num(S.sessions)} fresh sessions, each starting with ${money(START)} at ${ST.decks}-deck baccarat.` +
-    (SC ? ` Without a stop, the typical bankroll lasted ${num(SC.no_stop.busted_hands_median)} hands before going broke (${num(SC.no_stop.busted_hands_mean)} on average).` : '')
+$('sub').textContent = RULES
+  ? `${strat}, plus ${D.rule_texts.length > 1 ? 'walk-away rules' : 'a walk-away rule'}: ${D.rule_texts.map(t => t.charAt(0).toLowerCase() + t.slice(1)).join('; ')}. ${num(S.sessions)} fresh sessions, each starting with ${money(START)} at ${ST.decks}-deck baccarat.` +
+    (SC && SC.no_stop.busted_hands_median != null ? ` Without a hand stop, the typical bankroll lasted ${num(SC.no_stop.busted_hands_median)} hands before going broke (${num(SC.no_stop.busted_hands_mean)} on average).` : '')
   : `${strat}. Each of ${num(S.sessions)} sessions starts with ${money(START)} and plays ${ST.decks}-deck baccarat, dealt card by card, until the money runs out.`;
 const hrs = S.hands_median / D.hands_per_hour;
 const doubled = S.ever_up[String(Math.trunc(START))];
 const duration = hrs < 1 ? `about ${Math.max(1, Math.round(hrs * 60))} minutes at a live table` : `about ${num(hrs, hrs < 10 ? 1 : 0)} hours at a live table`;
 const broke10 = 100 * (1 - Math.pow(1 - S.busted_pct / 100, 10));
-const figs = STOP ? [
+const figs = RULES ? [
   [pct(S.ahead_pct), 'Walked away ahead', `${num(S.ahead)} of ${num(S.sessions)} sessions`],
   [money(S.win_mean, true), 'Average winning session', `typical session ${num(S.hands_median)} hands`],
   [money(S.loss_mean, true), 'Average losing session', `${pct(S.behind_pct)} of sessions; ${pct(S.busted_pct)} lost all ${money(START)}`],
@@ -227,10 +228,10 @@ const figs = STOP ? [
 $('figs').replaceChildren(...figs.map(([v, l, n]) => { const d = el('div'); d.append(el('span', 'v', v), el('span', 'l', l), el('span', 'n', n)); return d; }));
 $('kfeat').textContent = `Median-length session (${sessionNo})`;
 $('kfaint').textContent = `${num(D.samples.length)} other sessions`;
-const reasonText = {broke: 'ran out of money', short: "couldn't cover the next bet", walked: 'walked away', stopped: 'walked away at the stop', max_hands: `were still playing at ${num(ST.max_hands)} hands`};
+const reasonText = {broke: 'ran out of money', short: "couldn't cover the next bet", walked: 'walked away', stopped: 'walked away at the stop', loss_streak: 'walked away after a run of losses', loss_limit: 'walked away at the loss limit', win_target: 'walked away at the win target', max_hands: `were still playing at ${num(ST.max_hands)} hands`};
 const reasons = Object.entries(D.end_reasons).sort((a, b) => b[1].n - a[1].n);
 $('pnlnote').textContent = reasons.map(([k, r], i) => `${i ? num(r.n) : plural(r.n, 'session')} ${reasonText[k] || r.label}`).join('; ') +
-  (STOP ? '.' : `. Lines that leave the frame kept going past ${num(D.view.xmax)} hands or above ${money(D.view.ymax, true)}.`);
+  (RULES ? '.' : `. Lines that leave the frame kept going past ${num(D.view.xmax)} hands or above ${money(D.view.ymax, true)}.`);
 
 // ---- main chart: P&L by hand
 const pnlBox = $('pnl'), pnlSvg = pnlBox.querySelector('svg'), pnlTip = pnlBox.querySelector('.tip');
@@ -253,13 +254,13 @@ function drawPnl() {
   s += `<text x="${m.l + 8}" y="${Y(-START) - 8}" class="lab">Broke</text>`;
   if (STOP && STOP <= x1) s += `<line class="stopl" x1="${X(STOP)}" x2="${X(STOP)}" y1="${m.t - 6}" y2="${H - m.b}"/><text class="lab" x="${X(STOP) - 6}" y="${m.t - 10}" text-anchor="end">Stop: hand ${num(STOP)}</text>`;
   const anchor = x => x > W - 150 ? 'end' : x < m.l + 120 ? 'start' : 'middle';
-  if (!STOP && F.peak > 0 && F.peak_hand <= x1) {
+  if (!RULES && F.peak > 0 && F.peak_hand <= x1) {
     const px = X(F.peak_hand), py = Y(F.peak);
     s += `<circle class="dot" cx="${px}" cy="${py}" r="4.5"/><text class="lab" x="${px}" y="${py - 12}" text-anchor="${anchor(px)}">Peak ${money(F.peak, true)} on hand ${num(F.peak_hand)}</text>`;
   }
   if (F.hands <= x1) {
-    const ex = X(F.hands), ey = Y(F.final), left = ex > m.l + 200, below = STOP && !F.busted;
-    s += `<circle class="dot${F.busted ? ' end' : ''}" cx="${ex}" cy="${ey}" r="4.5"/><text class="lab" x="${left ? ex - 10 : ex + 10}" y="${below ? ey + 22 : ey - 12}" text-anchor="${left ? 'end' : 'start'}">${F.busted ? 'Broke' : F.end_reason === 'stopped' ? `Walked away ${money(F.final, true)}` : 'Ended'} on hand ${num(F.hands)}</text>`;
+    const ex = X(F.hands), ey = Y(F.final), left = ex > m.l + 200, below = RULES && !F.busted;
+    s += `<circle class="dot${F.busted ? ' end' : ''}" cx="${ex}" cy="${ey}" r="4.5"/><text class="lab" x="${left ? ex - 10 : ex + 10}" y="${below ? ey + 22 : ey - 12}" text-anchor="${left ? 'end' : 'start'}">${F.busted ? 'Broke' : WALKED.includes(F.end_reason) ? `Walked away ${money(F.final, true)}` : 'Ended'} on hand ${num(F.hands)}</text>`;
   }
   s += `<line class="xh" id="pxh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="dot" id="pdot" r="4.5" visibility="hidden"/>`;
   s += `<rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}"/>`;
@@ -298,9 +299,9 @@ pnlBox.addEventListener('keydown', e => {
 });
 
 // ---- survival chart
-$('survh').textContent = STOP ? `${pct(S.busted_pct)} went broke before they could walk away`
+$('survh').textContent = RULES ? `${pct(S.busted_pct)} went broke before they could walk away`
   : mostlyBroke ? `Half the bankrolls were gone by hand ${num(S.hands_median)}` : `${pct(S.busted_pct)} went broke within ${num(ST.max_hands)} hands`;
-$('survc').textContent = STOP ? `Share of the ${num(S.sessions)} sessions not yet broke after each hand; the rest walked away at the stop.`
+$('survc').textContent = RULES ? `Share of the ${num(S.sessions)} sessions not yet broke after each hand; the rest walked away.`
   : `Share of the ${num(S.sessions)} sessions not yet broke after each number of hands. One in ten lasted past ${num(S.hands_p90)} hands; one in ten was broke by hand ${num(S.hands_p10)}.`;
 const svBox = $('surv'), svSvg = svBox.querySelector('svg'), svTip = svBox.querySelector('.tip');
 let sg = null, sIdx = -1;
@@ -308,7 +309,7 @@ function drawSurv() {
   const W = svBox.clientWidth, H = svBox.clientHeight;
   if (!W || !H) return;
   const P = D.survival, x1 = P[P.length - 1][0], m = {l: 44, r: 12, t: 26, b: 30};
-  const ylo = STOP ? Math.max(0, Math.floor((Math.min(...P.map(p => p[1])) - 0.5) / 5) * 5) : 0;
+  const ylo = RULES ? Math.max(0, Math.floor((Math.min(...P.map(p => p[1])) - 0.5) / 5) * 5) : 0;
   const X = h => m.l + h / x1 * (W - m.l - m.r), Y = v => m.t + (100 - v) / (100 - ylo) * (H - m.t - m.b);
   let s = '';
   for (const v of ticks(ylo, 100, 4)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v > ylo ? 'g' : 'base'}"/><text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${v}%</text>`;
@@ -419,8 +420,8 @@ const settings = [
   ['Banker commission', `${+(ST.commission * 100).toFixed(2)}% of Banker wins; Tie bets pay ${ST.tie_pays} to 1`],
   ['Shoe', `${ST.decks} decks, standard third-card rules, reshuffled at the cut card`],
   ["Can't cover the next bet", ST.when_short === 'stop' ? 'stop playing' : 'bet whatever is left'],
-  ...(STOP ? [['Stop rule', cap1(D.stop_text)]] : []),
-  ['Sessions', STOP ? `${num(S.sessions)}, each until broke or the stop` : `${num(S.sessions)}, each until broke or ${num(ST.max_hands)} hands`],
+  ...D.rule_texts.map((t, i) => ['Walk-away rule', t]),
+  ['Sessions', RULES ? `${num(S.sessions)}, each until broke or a walk-away rule fires` : `${num(S.sessions)}, each until broke or ${num(ST.max_hands)} hands`],
   ['Random seed', String(D.seed)],
 ];
 $('settings').replaceChildren(...settings.flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]));
