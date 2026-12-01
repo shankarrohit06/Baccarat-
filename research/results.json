@@ -1,0 +1,892 @@
+{
+  "assumptions": {
+    "decks": 8,
+    "banker_pays": 0.95,
+    "tie_pays": 8,
+    "reshuffle_at_cards_left": 14,
+    "burn": "first card exposed, that many (tens: 10) burned face down; counter sees only exposed cards",
+    "hands_per_hour": 70,
+    "unit_dollars": 5.0,
+    "bankroll": 1000
+  },
+  "ev_calculator_check_full_8_deck_shoe_pct": {
+    "player": -1.2351,
+    "banker": -1.0579,
+    "tie": -14.3596
+  },
+  "route1_card_counting": {
+    "shoes": 60000,
+    "hands": 4817450,
+    "hands_per_shoe": 80.29,
+    "positive_ev_hands_pct": {
+      "any": 0.3174,
+      "player": 0.1258,
+      "banker": 0.1262,
+      "tie": 0.078
+    },
+    "shoes_with_any_positive_bet_pct": 12.73,
+    "positive_hands_within_last_N_cards_pct": {
+      "<= 30": 61.09,
+      "<= 52": 95.35,
+      "<= 104": 99.98,
+      "<= 208": 100.0
+    },
+    "max_ev_seen_pct": {
+      "Player": 4.55,
+      "Banker": 4.79,
+      "Tie": 123.68
+    },
+    "calibration_realised_minus_ev": {
+      "Player_all_hands": {
+        "per_hand": -0.00026445112271756334,
+        "se": 0.0004341224932630957,
+        "hands": 4817450,
+        "z": -0.6091624525829288
+      },
+      "Player_ev_positive_hands": {
+        "per_hand": 0.004195322395715038,
+        "se": 0.011981230408461926,
+        "hands": 6060,
+        "z": 0.35015789302841777
+      },
+      "Banker_all_hands": {
+        "per_hand": 0.0002549219009078722,
+        "se": 0.00042327468513146595,
+        "hands": 4817450,
+        "z": 0.6022611553740695
+      },
+      "Banker_ev_positive_hands": {
+        "per_hand": -0.015548577502479552,
+        "se": 0.011874881112708745,
+        "hands": 6078,
+        "z": -1.3093670037537588
+      },
+      "Tie_all_hands": {
+        "per_hand": -0.0010504597470299348,
+        "se": 0.0012024548120446593,
+        "hands": 4817450,
+        "z": -0.8735960274829193
+      },
+      "Tie_ev_positive_hands": {
+        "per_hand": -0.07140349476237114,
+        "se": 0.04598807024896253,
+        "hands": 3760,
+        "z": -1.5526525547999477
+      }
+    },
+    "baseline_flat_5_on_banker_every_hand": {
+      "bets_per_shoe": 80.2908,
+      "share_of_hands_bet_pct": 100.0,
+      "avg_edge_when_betting_pct": {
+        "mean": -1.0583,
+        "se": 0.0005,
+        "z": -2234.6
+      },
+      "ev_per_shoe_dollars": {
+        "mean": -4.24853,
+        "se": 0.00194,
+        "z": -2195.3
+      },
+      "ev_per_hour_dollars": {
+        "mean": -3.704,
+        "se": 0.00169,
+        "z": -2195.3
+      },
+      "realised_per_shoe_dollars": {
+        "mean": -4.14619,
+        "se": 0.16991,
+        "z": -24.4
+      },
+      "mean_stake_dollars": 5.0,
+      "max_stake_dollars": 5.0,
+      "shoes_needed_to_show_profit_at_3se": null,
+      "hours_needed_to_show_profit_at_3se": null
+    },
+    "perfect_info_flat_5_player_banker_tie": {
+      "bets_per_shoe": 0.2549,
+      "share_of_hands_bet_pct": 0.3174,
+      "avg_edge_when_betting_pct": {
+        "mean": 1.4933,
+        "se": 0.044,
+        "z": 33.9
+      },
+      "ev_per_shoe_dollars": {
+        "mean": 0.01903,
+        "se": 0.00062,
+        "z": 30.9
+      },
+      "ev_per_hour_dollars": {
+        "mean": 0.01659,
+        "se": 0.00054,
+        "z": 30.9
+      },
+      "realised_per_shoe_dollars": {
+        "mean": -0.01179,
+        "se": 0.01649,
+        "z": -0.7
+      },
+      "mean_stake_dollars": 5.0,
+      "max_stake_dollars": 5.0,
+      "shoes_needed_to_show_profit_at_3se": 405246,
+      "hours_needed_to_show_profit_at_3se": 464821
+    },
+    "perfect_info_flat_5_player_banker_only": {
+      "bets_per_shoe": 0.2023,
+      "share_of_hands_bet_pct": 0.252,
+      "avg_edge_when_betting_pct": {
+        "mean": 0.3508,
+        "se": 0.005,
+        "z": 70.8
+      },
+      "ev_per_shoe_dollars": {
+        "mean": 0.00355,
+        "se": 8e-05,
+        "z": 43.3
+      },
+      "ev_per_hour_dollars": {
+        "mean": 0.00309,
+        "se": 7e-05,
+        "z": 43.3
+      },
+      "realised_per_shoe_dollars": {
+        "mean": -0.00221,
+        "se": 0.00853,
+        "z": -0.3
+      },
+      "mean_stake_dollars": 5.0,
+      "max_stake_dollars": 5.0,
+      "shoes_needed_to_show_profit_at_3se": 3123186,
+      "hours_needed_to_show_profit_at_3se": 3582331
+    },
+    "perfect_info_kelly_1000_bankroll_min_5": {
+      "bets_per_shoe": 0.2549,
+      "share_of_hands_bet_pct": 0.3174,
+      "avg_edge_when_betting_pct": {
+        "mean": 3.8528,
+        "se": 0.3111,
+        "z": 12.4
+      },
+      "ev_per_shoe_dollars": {
+        "mean": 0.06366,
+        "se": 0.00554,
+        "z": 11.5
+      },
+      "ev_per_hour_dollars": {
+        "mean": 0.0555,
+        "se": 0.00483,
+        "z": 11.5
+      },
+      "realised_per_shoe_dollars": {
+        "mean": 0.04528,
+        "se": 0.03724,
+        "z": 1.2
+      },
+      "mean_stake_dollars": 6.48,
+      "max_stake_dollars": 154.0,
+      "shoes_needed_to_show_profit_at_3se": 184718,
+      "hours_needed_to_show_profit_at_3se": 211873
+    },
+    "perfect_info_kelly_1000_bankroll_skip_below_5": {
+      "bets_per_shoe": 0.0728,
+      "share_of_hands_bet_pct": 0.0906,
+      "avg_edge_when_betting_pct": {
+        "mean": 7.9744,
+        "se": 0.6446,
+        "z": 12.4
+      },
+      "ev_per_shoe_dollars": {
+        "mean": 0.05916,
+        "se": 0.00553,
+        "z": 10.7
+      },
+      "ev_per_hour_dollars": {
+        "mean": 0.05158,
+        "se": 0.00482,
+        "z": 10.7
+      },
+      "realised_per_shoe_dollars": {
+        "mean": 0.07483,
+        "se": 0.03488,
+        "z": 2.1
+      },
+      "mean_stake_dollars": 10.2,
+      "max_stake_dollars": 154.0,
+      "shoes_needed_to_show_profit_at_3se": 187736,
+      "hours_needed_to_show_profit_at_3se": 215335
+    },
+    "perfect_info_flat_100_when_positive": {
+      "bets_per_shoe": 0.2549,
+      "share_of_hands_bet_pct": 0.3174,
+      "avg_edge_when_betting_pct": {
+        "mean": 1.4933,
+        "se": 0.044,
+        "z": 33.9
+      },
+      "ev_per_shoe_dollars": {
+        "mean": 0.3806,
+        "se": 0.01231,
+        "z": 30.9
+      },
+      "ev_per_hour_dollars": {
+        "mean": 0.33182,
+        "se": 0.01073,
+        "z": 30.9
+      },
+      "realised_per_shoe_dollars": {
+        "mean": -0.23583,
+        "se": 0.32971,
+        "z": -0.7
+      },
+      "mean_stake_dollars": 100.0,
+      "max_stake_dollars": 100.0,
+      "shoes_needed_to_show_profit_at_3se": 405246,
+      "hours_needed_to_show_profit_at_3se": 464821
+    },
+    "linear_count": {
+      "note": "fit on shoes 0-29,999, evaluated on shoes 30,000-59,999; EV per shoe in units (x5 for dollars)",
+      "r2_exact_ev_vs_linear_density_model": {
+        "Banker": 0.888,
+        "Player": 0.884,
+        "Tie": 0.744
+      },
+      "banker_tags_level2_balanced_by_value_0to9": [
+        0,
+        1,
+        1,
+        1,
+        2,
+        -1,
+        -2,
+        -1,
+        -1,
+        0
+      ],
+      "player_tags_level2_balanced_by_value_0to9": [
+        0,
+        -1,
+        -1,
+        -1,
+        -2,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      "perfect_pb_only_ev_per_shoe_units_test": {
+        "mean": 0.000698,
+        "se": 2.3e-05,
+        "z": 31.0
+      },
+      "perfect_all_ev_per_shoe_units_test": {
+        "mean": 0.003838,
+        "se": 0.000186,
+        "z": 20.6
+      },
+      "level2_balanced_count_pb": {
+        "thresholds_true_count": {
+          "Banker": 24.63157894736842,
+          "Player": 21.41176470588235
+        },
+        "bets_per_shoe": 0.0863,
+        "ev_per_shoe_units": {
+          "mean": 0.00025,
+          "se": 1.7e-05,
+          "z": 14.3
+        },
+        "share_of_perfect_pct": 35.9
+      },
+      "best_count_pb": {
+        "name": "level3_pb_tuned",
+        "ev_per_shoe_units": {
+          "mean": 0.000271,
+          "se": 1.8e-05,
+          "z": 14.8
+        },
+        "share_of_perfect_pct": 38.9
+      },
+      "all_variants": {
+        "level1_pb_zero": {
+          "thresholds_true_count": {
+            "Banker": 14.267075560665699,
+            "Player": 16.422185759270327
+          },
+          "bets_per_shoe": 0.0401,
+          "ev_per_shoe": [
+            5.4272960576825484e-05,
+            1.0357414136734335e-05
+          ],
+          "realised_per_shoe": [
+            0.0025083333333333325,
+            0.0010264909797885948
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.0006436692231756549,
+            1.9219431811164916e-05
+          ],
+          "share_of_perfect_pct": 7.77613989242309
+        },
+        "level1_pb_tuned": {
+          "thresholds_true_count": {
+            "Banker": 15.259259259259258,
+            "Player": 14.399999999999995
+          },
+          "bets_per_shoe": 0.0476,
+          "ev_per_shoe": [
+            6.897382066775766e-05,
+            1.2296493106942888e-05
+          ],
+          "realised_per_shoe": [
+            0.001646666666666667,
+            0.001152031283308361
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.0006289683630847226,
+            1.8162284266080757e-05
+          ],
+          "share_of_perfect_pct": 9.88245477539708
+        },
+        "level1_pbt_zero": {
+          "thresholds_true_count": {
+            "Banker": 14.267075560665699,
+            "Player": 16.422185759270327,
+            "Tie": 18.02427274146984
+          },
+          "bets_per_shoe": 0.04033333333333333,
+          "ev_per_shoe": [
+            7.792898687864798e-05,
+            2.6644066172437407e-05
+          ],
+          "realised_per_shoe": [
+            0.0029199999999999994,
+            0.0011467435335776573
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0037604053994581663,
+            0.0001840153289392389
+          ],
+          "share_of_perfect_pct": 2.03028134172075
+        },
+        "level1_pbt_tuned": {
+          "thresholds_true_count": {
+            "Banker": 15.259259259259258,
+            "Player": 14.399999999999995,
+            "Tie": 13.333333333333337
+          },
+          "bets_per_shoe": 0.0548,
+          "ev_per_shoe": [
+            0.00015975400650932112,
+            5.343047793493943e-05
+          ],
+          "realised_per_shoe": [
+            0.00239,
+            0.0018575064369276528
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0036785803798274927,
+            0.00017850669923784773
+          ],
+          "share_of_perfect_pct": 4.162065897072228
+        },
+        "level2_pb_zero": {
+          "thresholds_true_count": {
+            "Banker": 22.248780415935844,
+            "Player": 25.509781790386555
+          },
+          "bets_per_shoe": 0.06936666666666666,
+          "ev_per_shoe": [
+            0.00017132849892731737,
+            1.5959424408751975e-05
+          ],
+          "realised_per_shoe": [
+            8.333333333333298e-05,
+            0.0013880152053493806
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.0005266136848251629,
+            1.5036559748992857e-05
+          ],
+          "share_of_perfect_pct": 24.547663533700042
+        },
+        "level2_pb_tuned": {
+          "thresholds_true_count": {
+            "Banker": 24.63157894736842,
+            "Player": 21.41176470588235
+          },
+          "bets_per_shoe": 0.0863,
+          "ev_per_shoe": [
+            0.0002502190945218046,
+            1.749080046933173e-05
+          ],
+          "realised_per_shoe": [
+            -0.0013899999999999995,
+            0.0015310426221461435
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.0004477230892306758,
+            1.299615110730674e-05
+          ],
+          "share_of_perfect_pct": 35.85097739421677
+        },
+        "level2_pbt_zero": {
+          "thresholds_true_count": {
+            "Banker": 22.248780415935844,
+            "Player": 25.509781790386555,
+            "Tie": 33.75669988372441
+          },
+          "bets_per_shoe": 0.0729,
+          "ev_per_shoe": [
+            6.440246876126757e-05,
+            4.3551956114761694e-05
+          ],
+          "realised_per_shoe": [
+            0.0008733333333333332,
+            0.0018565112196099684
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0037739319175755463,
+            0.0001850799197095648
+          ],
+          "share_of_perfect_pct": 1.6778754084198293
+        },
+        "level2_pbt_tuned": {
+          "thresholds_true_count": {
+            "Banker": 24.63157894736842,
+            "Player": 21.41176470588235,
+            "Tie": 45.30460611310998
+          },
+          "bets_per_shoe": 0.08646666666666666,
+          "ev_per_shoe": [
+            0.000258369389627918,
+            2.5466252328099932e-05
+          ],
+          "realised_per_shoe": [
+            -0.0012183333333333328,
+            0.001578739913316272
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0035799649967088953,
+            0.00018330113707823345
+          ],
+          "share_of_perfect_pct": 6.731289242219921
+        },
+        "level3_pb_zero": {
+          "thresholds_true_count": {
+            "Banker": 33.948257553564574,
+            "Player": 38.943489158048
+          },
+          "bets_per_shoe": 0.07656666666666667,
+          "ev_per_shoe": [
+            0.00020875349574473598,
+            1.668175103582955e-05
+          ],
+          "realised_per_shoe": [
+            0.0010749999999999996,
+            0.001439071830143756
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.0004891886880077443,
+            1.439311347843903e-05
+          ],
+          "share_of_perfect_pct": 29.909855086043734
+        },
+        "level3_pb_tuned": {
+          "thresholds_true_count": {
+            "Banker": 37.21739130434784,
+            "Player": 32.55555555555555
+          },
+          "bets_per_shoe": 0.09996666666666666,
+          "ev_per_shoe": [
+            0.000271173370803175,
+            1.8314989903087433e-05
+          ],
+          "realised_per_shoe": [
+            0.00021333333333333358,
+            0.0016708921073884462
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.00042676881294930537,
+            1.2399581482765155e-05
+          ],
+          "share_of_perfect_pct": 38.85327139064924
+        },
+        "level3_pbt_zero": {
+          "thresholds_true_count": {
+            "Banker": 33.948257553564574,
+            "Player": 38.943489158048,
+            "Tie": 47.05113086600924
+          },
+          "bets_per_shoe": 0.0799,
+          "ev_per_shoe": [
+            0.00016659023805848472,
+            4.3050309037840114e-05
+          ],
+          "realised_per_shoe": [
+            0.0021783333333333333,
+            0.0018783595067533932
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.003671744148278329,
+            0.00018418413523684773
+          ],
+          "share_of_perfect_pct": 4.340170013625968
+        },
+        "level3_pbt_tuned": {
+          "thresholds_true_count": {
+            "Banker": 37.21739130434784,
+            "Player": 32.55555555555555,
+            "Tie": 62.30648825969549
+          },
+          "bets_per_shoe": 0.10006666666666666,
+          "ev_per_shoe": [
+            0.00027548121583517477,
+            2.0191638412887263e-05
+          ],
+          "realised_per_shoe": [
+            0.00025000000000000006,
+            0.0016981312063192736
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0035628531705016392,
+            0.00018410002146079143
+          ],
+          "share_of_perfect_pct": 7.177103089709842
+        },
+        "level4_pb_zero": {
+          "thresholds_true_count": {
+            "Banker": 48.586647410582714,
+            "Player": 54.82746286697896
+          },
+          "bets_per_shoe": 0.08416666666666667,
+          "ev_per_shoe": [
+            0.00022185257469978798,
+            1.630941585053455e-05
+          ],
+          "realised_per_shoe": [
+            0.0015649999999999991,
+            0.0015154694625321575
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.00047608960905269236,
+            1.4153350192472419e-05
+          ],
+          "share_of_perfect_pct": 31.78666942109724
+        },
+        "level4_pb_tuned": {
+          "thresholds_true_count": {
+            "Banker": 50.22222222222228,
+            "Player": 46.52631578947357
+          },
+          "bets_per_shoe": 0.1143,
+          "ev_per_shoe": [
+            0.0002692174190205573,
+            1.8767887842938273e-05
+          ],
+          "realised_per_shoe": [
+            -0.0008950000000000003,
+            0.001774723126611048
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0006979421837524804,
+            2.2534462917129025e-05
+          ],
+          "count_minus_perfect": [
+            -0.000428724764731923,
+            1.2273283625856588e-05
+          ],
+          "share_of_perfect_pct": 38.57302585912088
+        },
+        "level4_pbt_zero": {
+          "thresholds_true_count": {
+            "Banker": 48.586647410582714,
+            "Player": 54.82746286697896,
+            "Tie": 64.29511503655856
+          },
+          "bets_per_shoe": 0.08726666666666667,
+          "ev_per_shoe": [
+            9.61870381541569e-05,
+            4.469921022878653e-05
+          ],
+          "realised_per_shoe": [
+            0.002743333333333333,
+            0.0019373541017165452
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.003742147348182657,
+            0.00018496929588078284
+          ],
+          "share_of_perfect_pct": 2.505957753356523
+        },
+        "level4_pbt_tuned": {
+          "thresholds_true_count": {
+            "Banker": 50.22222222222228,
+            "Player": 46.52631578947357,
+            "Tie": 87.88614918284995
+          },
+          "bets_per_shoe": 0.11433333333333333,
+          "ev_per_shoe": [
+            0.00025516698611475114,
+            2.0214590578803312e-05
+          ],
+          "realised_per_shoe": [
+            -0.000986666666666667,
+            0.0017989604660066615
+          ],
+          "perfect_ev_per_shoe_same_shoes": [
+            0.0038383343863368138,
+            0.00018627089247772436
+          ],
+          "count_minus_perfect": [
+            -0.0035831674002220625,
+            0.00018520271186583113
+          ],
+          "share_of_perfect_pct": 6.647857128421647
+        }
+      }
+    }
+  },
+  "route2_rebates": {
+    "stop_first_win_after_26": {
+      "sessions": 400000,
+      "final_mean_dollars": {
+        "mean": -4.027,
+        "se": 0.282,
+        "z": -14.3
+      },
+      "expected_loss_model_dollars": {
+        "mean": -4.0355,
+        "se": 0.005,
+        "z": -802.4
+      },
+      "wagered_mean_dollars": {
+        "mean": 373.75,
+        "se": 0.48,
+        "z": 783.9
+      },
+      "hands_mean": 26.97,
+      "ahead_pct": 92.12,
+      "behind_pct": 7.79,
+      "avg_loss_when_behind_dollars": 462.65,
+      "expected_net_loss_per_session_dollars": {
+        "mean": 36.026,
+        "se": 0.27,
+        "z": 133.2
+      },
+      "player_share_of_wagered_pct": 12.33,
+      "breakeven_loss_rebate_pct": {
+        "mean": 11.179,
+        "se": 0.7,
+        "z": 16.0
+      },
+      "breakeven_loss_rebate_pct_low_noise": {
+        "mean": 11.202,
+        "se": 0.076,
+        "z": 147.1
+      },
+      "breakeven_turnover_rebate_pct": {
+        "mean": 1.0776,
+        "se": 0.0746,
+        "z": 14.4
+      },
+      "breakeven_turnover_rebate_pct_low_noise": {
+        "mean": 1.07974,
+        "se": 3e-05,
+        "z": 33577.8
+      },
+      "per_hour_dollars": {
+        "mean": -10.452,
+        "se": 0.733,
+        "z": -14.3
+      },
+      "breakeven_loss_rebate_pct_if_paid_on_net_loss_over_k_sessions": {
+        "1": {
+          "mean": 11.2,
+          "se": 0.08,
+          "periods_with_net_loss_pct": 7.8
+        },
+        "3": {
+          "mean": 12.47,
+          "se": 0.09,
+          "periods_with_net_loss_pct": 16.2
+        },
+        "10": {
+          "mean": 16.92,
+          "se": 0.15,
+          "periods_with_net_loss_pct": 30.9
+        },
+        "30": {
+          "mean": 27.19,
+          "se": 0.35,
+          "periods_with_net_loss_pct": 52.7
+        },
+        "100": {
+          "mean": 44.14,
+          "se": 0.94,
+          "periods_with_net_loss_pct": 56.0
+        },
+        "300": {
+          "mean": 63.38,
+          "se": 1.99,
+          "periods_with_net_loss_pct": 64.7
+        }
+      },
+      "avg_with_loss_rebate": {
+        "5%": [
+          -2.2261018712500005,
+          0.2688513024488841
+        ],
+        "10%": [
+          -0.4247921675000001,
+          0.2554032381759435
+        ],
+        "15%": [
+          1.3765175362499997,
+          0.2419630536618817
+        ],
+        "20%": [
+          3.1778272400000005,
+          0.22853213915844772
+        ]
+      },
+      "avg_with_turnover_rebate": {
+        "0.2%": [
+          -3.27992081305,
+          0.28168117241845436
+        ],
+        "0.5%": [
+          -2.158684670125,
+          0.2807472145697598
+        ],
+        "0.8%": [
+          -1.0374485272,
+          0.2798174506397347
+        ],
+        "1.0%": [
+          -0.28995776525,
+          0.2791999586729359
+        ],
+        "1.2%": [
+          0.4575329967000001,
+          0.27858436182311935
+        ]
+      }
+    },
+    "no_stop": {
+      "sessions": 20000,
+      "note": "sessions end broke or at the simulator's 100,000-hand cap; 0.47% reached the cap far ahead, which is what pulls the mean above -$1,000",
+      "final_mean_dollars": {
+        "mean": -595.79,
+        "se": 43.53,
+        "z": -13.7
+      },
+      "wagered_mean_dollars": {
+        "mean": 59394.9,
+        "se": 1369.4,
+        "z": 43.4
+      },
+      "hands_mean": 3307.5,
+      "hands_median": 868.0,
+      "busted_pct": 99.53,
+      "ahead_pct": 0.47,
+      "breakeven_loss_rebate_pct": {
+        "mean": 59.86,
+        "se": 4.35,
+        "z": 13.8
+      },
+      "breakeven_turnover_rebate_pct": {
+        "mean": 1.0031,
+        "se": 0.0901,
+        "z": 11.1
+      },
+      "per_hour_dollars": {
+        "mean": -12.609,
+        "se": 1.11,
+        "z": -11.4
+      },
+      "avg_with_turnover_rebate": {
+        "0.2%": [
+          -476.99557267899996,
+          45.368472572561565
+        ],
+        "0.5%": [
+          -298.81095919750004,
+          48.28544063498034
+        ],
+        "0.8%": [
+          -120.62634571600002,
+          51.365579164572814
+        ],
+        "1.0%": [
+          -1.8366033949999954,
+          53.49579997952999
+        ],
+        "1.2%": [
+          116.95313892600001,
+          55.679260510827426
+        ]
+      }
+    }
+  },
+  "runtime_seconds": {
+    "route1_deal_and_exact_ev_60000_shoes_2_workers": 243.6,
+    "route1_analysis_1_process": 136,
+    "route2_run_study_2_workers": 139.0,
+    "route2_crosscheck_2_workers": 31
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "breakeven_loss_rebate_pct_model": 11.20155513785198,
+  "breakeven_loss_rebate_pct_model_se": 0.07615411577227048,
+  "sessions": 400000,
+  "final_mean_check": -4.027411575,
+  "player_share_of_wagered_pct": 12.325851326864015,
+  "expected_loss_per_session_model": 4.035493993380688,
+  "expected_loss_per_session_model_se": 0.005029551762809871,
+  "breakeven_turnover_rebate_pct_model": 1.0797441784706963,
+  "breakeven_turnover_rebate_pct_model_se": 3.2156530994836956e-05,
+  "breakeven_loss_rebate_by_sessions_per_period": {
+    "1": {
+      "pct": 11.20155513785198,
+      "se": 0.07615411577227048,
+      "periods": 400000,
+      "periods_with_net_loss_pct": 7.786999999999999
+    },
+    "3": {
+      "pct": 12.469373717429846,
+      "se": 0.0890876848000232,
+      "periods": 133333,
+      "periods_with_net_loss_pct": 16.227790569476426
+    },
+    "10": {
+      "pct": 16.921873495970466,
+      "se": 0.14629856846837455,
+      "periods": 40000,
+      "periods_with_net_loss_pct": 30.872500000000002
+    },
+    "30": {
+      "pct": 27.1919723620523,
+      "se": 0.3508526311234437,
+      "periods": 13333,
+      "periods_with_net_loss_pct": 52.70381759543989
+    },
+    "100": {
+      "pct": 44.13601314830454,
+      "se": 0.9357207765243881,
+      "periods": 4000,
+      "periods_with_net_loss_pct": 56.025000000000006
+    },
+    "300": {
+      "pct": 63.384129877848125,
+      "se": 1.9878275152514595,
+      "periods": 1333,
+      "periods_with_net_loss_pct": 64.6661665416354
+    }
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "strategy": "alt-martingale",
+  "settings_defaults": {
+    "bankroll": 1000,
+    "table_min": 5,
+    "table_max": null,
+    "commission": 0.05,
+    "tie_pays": 8,
+    "decks": 8,
+    "max_hands": 100000,
+    "when_short": "all-in",
+    "stop_after": null,
+    "stop_style": "next-win",
+    "loss_streak_stop": null,
+    "loss_limit": null,
+    "win_target": null
+  },
+  "seconds": 139.03558823499998,
+  "workers": 2,
+  "stop_next_win_after_26": {
+    "sessions": 400000,
+    "final_mean": -4.027411575,
+    "final_mean_se": 0.28230612039148834,
+    "wagered_mean": 373.745380975,
+    "wagered_mean_se": 0.47677156175899105,
+    "hands_mean": 26.9736625,
+    "hands_median": 27.0,
+    "ahead_pct": 92.12375,
+    "behind_pct": 7.786999999999999,
+    "loss_given_behind_mean": 462.6453586105047,
+    "expected_loss_per_session": 36.026194075,
+    "expected_loss_per_session_se": 0.2703753037274486,
+    "expected_win_per_session": 31.9987825,
+    "realised_edge_pct_of_wagered": 1.07758163177658,
+    "loss_per_hour_at_70_hands": -10.451632597167702,
+    "breakeven_loss_rebate_pct": 11.179120299567753,
+    "breakeven_loss_rebate_pct_se": 0.7001376886943744,
+    "breakeven_turnover_rebate_pct": 1.07758163177658,
+    "breakeven_turnover_rebate_pct_se": 0.07463930048598882,
+    "loss_per_hour_at_70_hands_se": 0.7331463076810376,
+    "avg_with_loss_rebate": {
+      "5%": [
+        -2.2261018712500005,
+        0.2688513024488841
+      ],
+      "10%": [
+        -0.4247921675000001,
+        0.2554032381759435
+      ],
+      "15%": [
+        1.3765175362499997,
+        0.2419630536618817
+      ],
+      "20%": [
+        3.1778272400000005,
+        0.22853213915844772
+      ]
+    },
+    "avg_with_turnover_rebate": {
+      "0.2%": [
+        -3.27992081305,
+        0.28168117241845436
+      ],
+      "0.5%": [
+        -2.158684670125,
+        0.2807472145697598
+      ],
+      "0.8%": [
+        -1.0374485272,
+        0.2798174506397347
+      ],
+      "1.0%": [
+        -0.28995776525,
+        0.2791999586729359
+      ],
+      "1.2%": [
+        0.4575329967000001,
+        0.27858436182311935
+      ]
+    },
+    "summarize_per_chunk": [
+      {
+        "sessions": 400000,
+        "final_mean": -4.027411575,
+        "wagered_mean": 373.745380975,
+        "ahead_pct": 92.12375,
+        "busted_pct": 2.8595,
+        "loss_mean": -462.64535861050473,
+        "win_mean": 34.73456356259922,
+        "hands_mean": 26.9736625
+      }
+    ],
+    "settings": {
+      "stop_after": 26,
+      "stop_style": "next-win"
+    },
+    "seeds": [
+      1000
+    ],
+    "wall_seconds": 29.733140599999842
+  },
+  "no_stop": {
+    "sessions": 20000,
+    "final_mean": -595.7853150000001,
+    "final_mean_se": 43.530754452555385,
+    "wagered_mean": 59394.8711605,
+    "wagered_mean_se": 1369.3768219896983,
+    "hands_mean": 3307.50645,
+    "hands_median": 868.0,
+    "ahead_pct": 0.47000000000000003,
+    "behind_pct": 99.53,
+    "loss_given_behind_mean": 999.966102180247,
+    "expected_loss_per_session": 995.2662614999998,
+    "expected_loss_per_session_se": 0.48362883887762576,
+    "expected_win_per_session": 399.48094649999996,
+    "realised_edge_pct_of_wagered": 1.003092191899932,
+    "loss_per_hour_at_70_hands": -12.609188426525973,
+    "breakeven_loss_rebate_pct": 59.86190209060956,
+    "breakeven_loss_rebate_pct_se": 4.34599613006209,
+    "breakeven_turnover_rebate_pct": 1.003092191899932,
+    "breakeven_turnover_rebate_pct_se": 0.09012422908586405,
+    "loss_per_hour_at_70_hands_se": 1.1102543661709627,
+    "avg_with_loss_rebate": {
+      "5%": [
+        -546.022001925,
+        43.507651388257685
+      ],
+      "10%": [
+        -496.25868884999994,
+        43.48454949657315
+      ],
+      "15%": [
+        -446.49537577500007,
+        43.46144877937168
+      ],
+      "20%": [
+        -396.73206270000003,
+        43.438349238527074
+      ]
+    },
+    "avg_with_turnover_rebate": {
+      "0.2%": [
+        -476.99557267899996,
+        45.368472572561565
+      ],
+      "0.5%": [
+        -298.81095919750004,
+        48.28544063498034
+      ],
+      "0.8%": [
+        -120.62634571600002,
+        51.365579164572814
+      ],
+      "1.0%": [
+        -1.8366033949999954,
+        53.49579997952999
+      ],
+      "1.2%": [
+        116.95313892600001,
+        55.679260510827426
+      ]
+    },
+    "summarize_per_chunk": [
+      {
+        "sessions": 20000,
+        "final_mean": -595.7853150000001,
+        "wagered_mean": 59394.8711605,
+        "ahead_pct": 0.47,
+        "busted_pct": 99.53,
+        "loss_mean": -999.9661021802472,
+        "win_mean": 84995.94606382979,
+        "hands_mean": 3307.50645
+      }
+    ],
+    "settings": {},
+    "seeds": [
+      1000
+    ],
+    "wall_seconds": 109.27590865700017
+  }
+}
