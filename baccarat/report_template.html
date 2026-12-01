@@ -1,0 +1,387 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a casino analyst's write-up of one betting system
+   IDEA the baccarat table itself: results laid out on green baize, Player blue, Banker red
+   PICTURE the median session's profit and loss in gold on the felt, other sessions faint behind it
+   COLOUR felt green band, gold accent line, white (or near-black) page below with a green accent
+   TYPE Inter Tight 600 for the finding and figures, Inter for text
+   LAYOUT finding, six figures, then the full-width P&L chart on felt; below, two charts side by side,
+          then the final hands beside the rules; everything stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#14201b,#e8eee9);--mute:light-dark(#5b6963,#9aa8a2);--grid:light-dark(#e3e8e5,#26302c);--axis:light-dark(#b9c3be,#3d4944);--acc:light-dark(#137a55,#24a06f);--wash:light-dark(rgba(19,122,85,.10),rgba(36,160,111,.16));--pl:light-dark(#2563c9,#5b8ff0);--bk:light-dark(#c8323a,#e2585f);--tie:light-dark(#66756f,#7f8d87);--hl:light-dark(rgba(200,50,58,.07),rgba(226,88,95,.12));--line:light-dark(rgba(11,11,11,.10),rgba(255,255,255,.10));--felt:#0e3b2c;--fink:#f4f1e8;--fmute:rgba(244,241,232,.74);--fgrid:rgba(244,241,232,.13);--gold:#e3b041;--bust:#f0645a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.felt{background:var(--felt);color:var(--fink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,48px))}
+h1,h2,.v{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.02em}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.06;margin:0 0 14px;max-width:21em}
+.sub{margin:0;color:var(--fmute);font-size:17px;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:18px 24px;margin:30px 0 34px}
+.figs div{border-top:1px solid var(--fgrid);padding-top:10px}
+.v{display:block;font-size:clamp(26px,2.6vw,34px);line-height:1.1;white-space:nowrap}
+.l{display:block;font-size:14px;font-weight:500;margin-top:4px}
+.n{display:block;font-size:13px;color:var(--fmute)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px;margin-bottom:8px}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px}
+.felt h2{font-size:19px;margin:0}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--fmute)}
+.key span::before{content:"";display:inline-block;width:18px;height:2px;margin:0 7px 4px 0;vertical-align:middle;background:var(--gold)}
+.key span.faint::before{background:rgba(244,241,232,.4)}
+.fig{position:relative;height:380px;outline:none}
+.fig.sm{height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.note{margin:10px 0 0;font-size:14px;color:var(--fmute)}
+svg text{font:13px Inter,system-ui,sans-serif}
+.felt .g{stroke:var(--fgrid)}
+.felt .zero{stroke:rgba(244,241,232,.5)}
+.felt .ax{fill:var(--fmute)}
+.bust{stroke:var(--bust);stroke-width:1.5}
+.smp{fill:none;stroke:rgba(244,241,232,.2);stroke-width:1.25;stroke-linejoin:round}
+.feat{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.felt .lab{fill:var(--fink);font-weight:500;paint-order:stroke;stroke:var(--felt);stroke-width:4px;stroke-linejoin:round}
+.felt .dot{fill:var(--gold);stroke:var(--felt);stroke-width:2}
+.felt .dot.end{fill:var(--bust)}
+.felt .xh{stroke:var(--fink);opacity:.55}
+main .g{stroke:var(--grid)}
+main .base{stroke:var(--axis)}
+main .ax{fill:var(--mute)}
+main .lab{fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+main .xh{stroke:var(--ink);opacity:.4}
+main .dot{fill:var(--acc);stroke:var(--bg);stroke-width:2}
+.area{fill:var(--wash)}
+.ln{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}
+.bar{fill:var(--acc);pointer-events:none}
+.hit{fill:transparent;cursor:crosshair}
+.bh{fill:transparent;outline:none}
+.bh:hover+.bar,.bh:focus+.bar,.bar.on{opacity:.72}
+.tip{position:absolute;top:0;left:0;z-index:2;pointer-events:none;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;white-space:nowrap;background:var(--bg);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.felt .tip{background:#072318;color:var(--fink);border-color:var(--fgrid)}
+.tip strong{display:block;font-size:15px}
+.tip span{display:block;color:var(--mute)}
+.felt .tip span{color:var(--fmute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,64px);margin-bottom:clamp(36px,5vw,64px)}
+.cap{margin:0 0 14px;color:var(--mute);font-size:15px;max-width:60ch}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);font-size:13px;text-align:right;padding:6px 8px;border-bottom:1px solid var(--axis)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+tr.fatal td{background:var(--hl)}
+.pill{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;margin-right:6px;color:#fff;font:600 13px Inter,system-ui,sans-serif;vertical-align:middle}
+.pill.P{background:var(--pl)}
+.pill.B{background:var(--bk)}
+.pill.T{background:var(--tie)}
+.legend{margin:10px 0 0;font-size:13px;color:var(--mute)}
+ol{margin:0 0 22px;padding-left:22px}
+ol li{margin-bottom:6px}
+h3{font-size:15px;margin:0 0 8px}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);margin:0;font-size:15px}
+dt,dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--mute);padding-right:12px}
+.foot{margin:0;font-size:13px;color:var(--mute)}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.fig{height:300px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.pill{width:20px;height:20px;margin-right:4px}dl{grid-template-columns:minmax(0,1fr)}dt{border-bottom:0;padding-bottom:0}}
+</style>
+
+<header class="felt band">
+  <div class="wrap">
+    <h1 id="headline"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="figs" id="figs"></div>
+    <div class="head">
+      <h2>Profit and loss after every hand</h2>
+      <div class="key"><span id="kfeat"></span><span class="faint" id="kfaint"></span></div>
+    </div>
+    <div class="fig" id="pnl" tabindex="0" aria-label="Profit and loss chart; use the arrow keys to step through hands"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
+    <p class="note" id="pnlnote"></p>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="two">
+      <section>
+        <h2 id="survh"></h2>
+        <p class="cap" id="survc"></p>
+        <div class="fig sm" id="surv" tabindex="0" aria-label="Share of sessions still playing; use the arrow keys"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
+      </section>
+      <section>
+        <h2 id="peakh"></h2>
+        <p class="cap" id="peakc"></p>
+        <div class="fig sm" id="peaks"><svg></svg><div class="tip" hidden></div></div>
+      </section>
+    </div>
+    <div class="two">
+      <section>
+        <h2 id="tailh"></h2>
+        <p class="cap" id="tailc"></p>
+        <div class="scroll"><table id="tail"><thead><tr><th>Hand</th><th>Result</th><th>Bet</th><th>Won/lost</th><th>Bankroll</th></tr></thead><tbody></tbody></table></div>
+        <p class="legend">P = Player, B = Banker, T = Tie. Scores show the winning hand's total first.</p>
+      </section>
+      <section>
+        <h2>The strategy</h2>
+        <ol id="rules"></ol>
+        <h3>Table and simulation</h3>
+        <dl id="settings"></dl>
+      </section>
+    </div>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<script>
+{
+const D = /*__DATA__*/null;
+const S = D.stats, ST = D.settings, F = D.featured, START = ST.bankroll, NAMES = D.side_names;
+const $ = id => document.getElementById(id);
+const num = (v, d = 0) => Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sgn = (v, sign) => v < 0 ? '−' : (sign && v > 0 ? '+' : '');
+const money = (v, sign) => { const a = Math.abs(v); return sgn(v, sign) + '$' + num(a, a < 100 && Math.round(a * 100) % 100 ? 2 : 0); };
+const axMoney = (v, sign) => { const a = Math.abs(v); return sgn(v, sign) + '$' + (a >= 10000 ? num(a / 1000, a % 1000 ? 1 : 0) + 'K' : num(a)); };
+const pct = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '') + '%';
+const plural = (n, w) => `${num(n)} ${w}${n === 1 ? '' : 's'}`;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const score = r => r.outcome === 'B' ? `${r.b}–${r.p}` : `${r.p}–${r.b}`;
+function ticks(lo, hi, n) {
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), e = raw / mag;
+  const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(Math.round(v * 1e6) / 1e6);
+  return out;
+}
+function nearest(pts, x) {
+  let lo = 0, hi = pts.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid][0] < x) lo = mid; else hi = mid; }
+  return Math.abs(pts[lo][0] - x) <= Math.abs(pts[hi][0] - x) ? lo : hi;
+}
+function placeTip(tip, x, y, W) {
+  tip.hidden = false;
+  const w = tip.offsetWidth;
+  tip.style.left = (x + 14 + w > W ? Math.max(0, x - 14 - w) : x + 14) + 'px';
+  tip.style.top = y + 'px';
+}
+function tipText(tip, strong, ...lines) {
+  tip.replaceChildren(el('strong', null, strong), ...lines.filter(Boolean).map(t => el('span', null, t)));
+}
+const mostlyBroke = S.busted_pct >= 50;
+const sessionNo = '#' + (F.index + 1);
+
+// ---- header text and figures
+$('headline').textContent = D.headline + '.';
+const base = D.strategy.params.base_bet;
+$('sub').textContent = `${D.strategy.title}${base != null ? ` with a ${money(base)} base bet` : ''}. ` +
+  `Each of ${num(S.sessions)} sessions starts with ${money(START)} and plays ${ST.decks}-deck baccarat, dealt card by card, until the money runs out.`;
+const hrs = S.hands_median / D.hands_per_hour;
+const doubled = S.ever_up[String(Math.trunc(START))];
+const figs = [
+  [pct(S.busted_pct), 'Went broke', `${num(S.busted)} of ${num(S.sessions)} sessions`],
+  [num(S.hands_median), 'Hands in a typical session', hrs < 1 ? `about ${Math.round(hrs * 60)} minutes at a live table` : `about ${num(hrs, hrs < 10 ? 1 : 0)} hours at a live table`],
+  [money(S.peak_median, true), 'Typical peak profit', mostlyBroke ? 'the high point before the fall' : 'highest point reached'],
+  [doubled != null ? pct(doubled) : '–', 'Doubled at some point', `were ${money(START, true)} ahead`],
+  [money(S.biggest_bet), 'Biggest single bet', ST.table_max ? `table max ${money(ST.table_max)}` : 'at a table with no maximum'],
+  [num(S.edge_pct, 2) + '%', 'Kept by the house', `of ${money(S.wagered_mean)} bet per session`],
+];
+$('figs').replaceChildren(...figs.map(([v, l, n]) => { const d = el('div'); d.append(el('span', 'v', v), el('span', 'l', l), el('span', 'n', n)); return d; }));
+$('kfeat').textContent = `Median-length session (${sessionNo})`;
+$('kfaint').textContent = `${num(D.samples.length)} other sessions`;
+const reasonText = {broke: 'ran out of money', short: "couldn't cover the next bet", walked: 'walked away', max_hands: `were still playing at ${num(ST.max_hands)} hands`};
+const reasons = Object.entries(D.end_reasons).sort((a, b) => b[1].n - a[1].n);
+$('pnlnote').textContent = reasons.map(([k, r], i) => `${i ? num(r.n) : plural(r.n, 'session')} ${reasonText[k] || r.label}`).join('; ') +
+  `. Lines that leave the frame kept going past ${num(D.view.xmax)} hands or above ${money(D.view.ymax, true)}.`;
+
+// ---- main chart: P&L by hand
+const pnlBox = $('pnl'), pnlSvg = pnlBox.querySelector('svg'), pnlTip = pnlBox.querySelector('.tip');
+let pg = null, pIdx = -1;
+function drawPnl() {
+  const W = pnlBox.clientWidth, H = pnlBox.clientHeight;
+  if (!W || !H) return;
+  const narrow = W < 520, m = {l: narrow ? 56 : 68, r: 12, t: 26, b: 30};
+  const x1 = D.view.xmax, y0 = -START, y1 = D.view.ymax;
+  const X = h => m.l + h / x1 * (W - m.l - m.r), Y = v => m.t + (y1 - v) / (y1 - y0) * (H - m.t - m.b);
+  const path = pts => 'M' + pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('L');
+  let s = `<defs><clipPath id="pclip"><rect x="${m.l}" y="${m.t - 6}" width="${W - m.l - m.r + 4}" height="${H - m.t - m.b + 12}"/></clipPath></defs>`;
+  for (const v of ticks(y0, y1, narrow ? 4 : 6)) {
+    if (v !== -START) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v === 0 ? 'zero' : 'g'}"/>`;
+    s += `<text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${axMoney(v, true)}</text>`;
+  }
+  for (const h of ticks(0, x1, narrow ? 3 : 6)) s += `<text x="${X(h)}" y="${H - m.b + 20}" text-anchor="${h === 0 ? 'start' : 'middle'}" class="ax">${num(h)}${h === 0 ? ' hands' : ''}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(-START)}" y2="${Y(-START)}" class="bust"/>`;
+  s += `<g clip-path="url(#pclip)">${D.samples.map(p => `<path d="${path(p)}" class="smp"/>`).join('')}<path d="${path(F.points)}" class="feat"/></g>`;
+  s += `<text x="${m.l + 8}" y="${Y(-START) - 8}" class="lab">Broke</text>`;
+  const anchor = x => x > W - 150 ? 'end' : x < m.l + 120 ? 'start' : 'middle';
+  if (F.peak > 0 && F.peak_hand <= x1) {
+    const px = X(F.peak_hand), py = Y(F.peak);
+    s += `<circle class="dot" cx="${px}" cy="${py}" r="4.5"/><text class="lab" x="${px}" y="${py - 12}" text-anchor="${anchor(px)}">Peak ${money(F.peak, true)} on hand ${num(F.peak_hand)}</text>`;
+  }
+  if (F.hands <= x1) {
+    const ex = X(F.hands), ey = Y(F.final), left = ex > m.l + 200;
+    s += `<circle class="dot end" cx="${ex}" cy="${ey}" r="4.5"/><text class="lab" x="${left ? ex - 10 : ex + 10}" y="${ey - 12}" text-anchor="${left ? 'end' : 'start'}">${F.busted ? 'Broke' : 'Ended'} on hand ${num(F.hands)}</text>`;
+  }
+  s += `<line class="xh" id="pxh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="dot" id="pdot" r="4.5" visibility="hidden"/>`;
+  s += `<rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}"/>`;
+  pnlSvg.innerHTML = s;
+  pg = {X, Y, W};
+  pnlTip.hidden = true;
+}
+function showPnl(i) {
+  if (!pg) return;
+  pIdx = Math.max(0, Math.min(F.points.length - 1, i));
+  const p = F.points[pIdx], x = pg.X(p[0]), y = pg.Y(p[1]);
+  const xh = $('pxh'), dot = $('pdot');
+  xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
+  dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
+  let detail = null;
+  if (F.detail && p[2]) {
+    const res = p[4] === 'T' ? 'tie' : `${NAMES[p[4]]} won`;
+    detail = `${money(p[3])} on ${NAMES[p[2]]}: ${res}, ${p[5] === 0 ? 'push' : money(p[5], true)}`;
+  }
+  tipText(pnlTip, money(p[1], true), p[0] ? `After hand ${num(p[0])}` : 'Start', detail, `Bankroll ${money(START + p[1])}`);
+  placeTip(pnlTip, x, 8, pg.W);
+}
+function hidePnl() { pnlTip.hidden = true; const xh = $('pxh'), dot = $('pdot'); if (xh) { xh.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); } }
+pnlSvg.addEventListener('pointermove', e => {
+  if (!pg) return;
+  const r = pnlSvg.getBoundingClientRect(), W = r.width, m = W < 520 ? 56 : 68;
+  const h = (e.clientX - r.left - m) / (W - m - 12) * D.view.xmax;
+  showPnl(nearest(F.points, h));
+});
+pnlSvg.addEventListener('pointerleave', hidePnl);
+pnlBox.addEventListener('blur', hidePnl);
+pnlBox.addEventListener('keydown', e => {
+  const step = e.shiftKey ? 25 : 1;
+  if (e.key === 'ArrowRight') { showPnl(pIdx < 0 ? 0 : pIdx + step); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { showPnl(pIdx < 0 ? 0 : pIdx - step); e.preventDefault(); }
+});
+
+// ---- survival chart
+$('survh').textContent = mostlyBroke ? `Half the bankrolls were gone by hand ${num(S.hands_median)}` : `${pct(S.busted_pct)} went broke within ${num(ST.max_hands)} hands`;
+$('survc').textContent = `Share of the ${num(S.sessions)} sessions still at the table after each number of hands. One in ten lasted past ${num(S.hands_p90)} hands; one in ten was over by hand ${num(S.hands_p10)}.`;
+const svBox = $('surv'), svSvg = svBox.querySelector('svg'), svTip = svBox.querySelector('.tip');
+let sg = null, sIdx = -1;
+function drawSurv() {
+  const W = svBox.clientWidth, H = svBox.clientHeight;
+  if (!W || !H) return;
+  const P = D.survival, x1 = P[P.length - 1][0], m = {l: 44, r: 12, t: 26, b: 30};
+  const X = h => m.l + h / x1 * (W - m.l - m.r), Y = v => m.t + (100 - v) / 100 * (H - m.t - m.b);
+  let s = '';
+  for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v ? 'g' : 'base'}"/><text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${v}%</text>`;
+  for (const h of ticks(0, x1, W < 420 ? 3 : 5)) s += `<text x="${X(h)}" y="${H - m.b + 20}" text-anchor="${h === 0 ? 'start' : 'middle'}" class="ax">${num(h)}${h === 0 && W >= 420 ? ' hands' : ''}</text>`;
+  const line = P.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('L');
+  s += `<path class="area" d="M${line}L${X(x1)},${Y(0)}L${X(0)},${Y(0)}Z"/><path class="ln" d="M${line}"/>`;
+  if (mostlyBroke && S.hands_median <= x1) {
+    const mx = X(S.hands_median), my = Y(50), right = mx < W - 190;
+    s += `<circle class="dot" cx="${mx}" cy="${my}" r="4.5"/><text class="lab" x="${right ? mx + 10 : mx - 10}" y="${my - 10}" text-anchor="${right ? 'start' : 'end'}">Half gone by hand ${num(S.hands_median)}</text>`;
+  }
+  s += `<line class="xh" id="sxh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="dot" id="sdot" r="4.5" visibility="hidden"/><rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}"/>`;
+  svSvg.innerHTML = s;
+  sg = {X, Y, W, m, x1};
+  svTip.hidden = true;
+}
+function showSurv(i) {
+  if (!sg) return;
+  sIdx = Math.max(0, Math.min(D.survival.length - 1, i));
+  const p = D.survival[sIdx], x = sg.X(p[0]), y = sg.Y(p[1]);
+  const xh = $('sxh'), dot = $('sdot');
+  xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
+  dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
+  tipText(svTip, `${pct(p[1])} still playing`, `after ${num(Math.round(p[0]))} hands`);
+  placeTip(svTip, x, 8, sg.W);
+}
+function hideSurv() { svTip.hidden = true; const xh = $('sxh'), dot = $('sdot'); if (xh) { xh.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); } }
+svSvg.addEventListener('pointermove', e => {
+  if (!sg) return;
+  const r = svSvg.getBoundingClientRect();
+  showSurv(nearest(D.survival, (e.clientX - r.left - sg.m.l) / (r.width - sg.m.l - sg.m.r) * sg.x1));
+});
+svSvg.addEventListener('pointerleave', hideSurv);
+svBox.addEventListener('blur', hideSurv);
+svBox.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') { showSurv(sIdx + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { showSurv(sIdx < 0 ? 0 : sIdx - 1); e.preventDefault(); }
+});
+
+// ---- peak-profit histogram
+const B = D.peak_bins;
+$('peakh').textContent = mostlyBroke ? `The typical bankroll peaked at ${money(S.peak_median, true)} before going broke` : `Most sessions peaked around ${money(S.peak_median, true)}`;
+$('peakc').textContent = `Sessions grouped by the highest profit they reached. ${pct(S.ever_up[Object.keys(S.ever_up)[0]])} got at least ${money(+Object.keys(S.ever_up)[0], true)} ahead; the best reached ${money(S.peak_max, true)}.`;
+const pkBox = $('peaks'), pkSvg = pkBox.querySelector('svg'), pkTip = pkBox.querySelector('.tip');
+function drawPeaks() {
+  const W = pkBox.clientWidth, H = pkBox.clientHeight;
+  if (!W || !H) return;
+  const m = {l: 44, r: 8, t: 26, b: 30}, n = B.length, band = (W - m.l - m.r) / n, bw = Math.min(24, band - 2);
+  const top = Math.max(...B.map(b => b.n)), yt = ticks(0, top, 4), y1 = Math.max(top, yt[yt.length - 1]);
+  const Y = v => m.t + (y1 - v) / y1 * (H - m.t - m.b), base = Y(0);
+  let s = '';
+  for (const v of yt) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v ? 'g' : 'base'}"/><text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${num(v)}</text>`;
+  const every = Math.ceil(n / Math.max(2, Math.floor((W - m.l) / 64)));
+  B.forEach((b, i) => {
+    const cx = m.l + band * (i + .5), x = cx - bw / 2, y = Y(b.n), r = Math.min(4, base - y);
+    s += `<rect class="bh" data-i="${i}" tabindex="0" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${base - m.t}"/>`;
+    s += b.n ? `<path class="bar" d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z"/>` : '<path class="bar"/>';
+    if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) s += `<text class="ax" x="${m.l + band * i}" y="${H - m.b + 20}" text-anchor="${i ? 'middle' : 'start'}">${b.hi == null ? axMoney(b.lo, true) + '+' : axMoney(b.lo, b.lo > 0)}</text>`;
+    if (b.n === top) s += `<text class="lab" x="${cx}" y="${y - 8}" text-anchor="middle">${num(b.n)}</text>`;
+  });
+  pkSvg.innerHTML = s;
+  pkTip.hidden = true;
+  pkSvg.querySelectorAll('.bh').forEach(h => {
+    const show = () => {
+      const b = B[+h.dataset.i];
+      tipText(pkTip, plural(b.n, 'session'), b.hi == null ? `peaked above ${money(b.lo, true)}` : `peaked between ${money(b.lo, b.lo > 0)} and ${money(b.hi, true)}`);
+      placeTip(pkTip, +h.getAttribute('x') + band / 2, 8, W);
+    };
+    h.addEventListener('pointerenter', show);
+    h.addEventListener('focus', show);
+    h.addEventListener('pointerleave', () => { pkTip.hidden = true; });
+    h.addEventListener('blur', () => { pkTip.hidden = true; });
+  });
+}
+
+// ---- the last hands of the featured session
+const tbody = document.querySelector('#tail tbody');
+let lossRun = 0, before = null;
+const pill = side => { const p = el('span', 'pill ' + side, side); p.title = NAMES[side]; return p; };
+for (const r of F.tail) {
+  const fatal = F.fatal_from != null && r.hand >= F.fatal_from;
+  if (fatal && r.net < 0) lossRun++;
+  if (F.fatal_from != null && r.hand === F.fatal_from - 1) before = r.bankroll;
+  const tr = el('tr', fatal ? 'fatal' : null);
+  const res = el('td'); res.append(pill(r.outcome), score(r));
+  const bet = el('td'); bet.append(pill(r.side), money(r.bet));
+  tr.append(el('td', null, num(r.hand)), res, bet, el('td', null, r.net === 0 ? 'push' : money(r.net, true)), el('td', null, money(r.bankroll)));
+  tbody.append(tr);
+}
+$('tailh').textContent = F.busted && lossRun
+  ? `Session ${sessionNo} lost ${before != null ? 'its ' + money(before) : 'everything'} on ${lossRun} losing bets in a row`
+  : `How session ${sessionNo} ended`;
+$('tailc').textContent = `The last ${F.tail.length} hands of the median-length session, which peaked at ${money(F.peak, true)} on hand ${num(F.peak_hand)}.` +
+  (F.fatal_from != null && F.busted ? ' Shaded rows are the final losing run; a tie pushes and does not end it.' : '');
+
+// ---- rules and settings
+$('rules').replaceChildren(...D.strategy.rules.map(r => el('li', null, r)));
+const nice = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+const settings = [
+  ['Starting bankroll', money(START)],
+  ...Object.entries(D.strategy.params).map(([k, v]) => [nice(k), typeof v === 'number' && /bet|stake|unit|amount/.test(k) ? money(v) : String(v)]),
+  ['Table limits', `${money(ST.table_min)} minimum, ${ST.table_max ? money(ST.table_max) + ' maximum' : 'no maximum'}`],
+  ['Banker commission', `${+(ST.commission * 100).toFixed(2)}% of Banker wins; Tie bets pay ${ST.tie_pays} to 1`],
+  ['Shoe', `${ST.decks} decks, standard third-card rules, reshuffled at the cut card`],
+  ["Can't cover the next bet", ST.when_short === 'stop' ? 'stop playing' : 'bet whatever is left'],
+  ['Sessions', `${num(S.sessions)}, each until broke or ${num(ST.max_hands)} hands`],
+  ['Random seed', String(D.seed)],
+];
+$('settings').replaceChildren(...settings.flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]));
+const foot = $('foot');
+if (D.command) { foot.append('Re-run with '); foot.append(el('code', null, D.command)); foot.append('. '); }
+foot.append(`Simulated ${D.generated}. A live table deals about ${D.hands_per_hour} hands an hour.`);
+
+const ro = new ResizeObserver(() => { drawPnl(); drawSurv(); drawPeaks(); });
+[pnlBox, svBox, pkBox].forEach(b => ro.observe(b));
+}
+</script>
