@@ -21,5 +21,10 @@ When the user asks how long a strategy lasts or where to stop, run
 `python -m baccarat find-stop <key>` and publish `reports/<key>-stop.html`. Always report the average
 result per session next to the win rate: a high win rate with a negative average is the usual story.
 
+To compare many stop-loss / walk-away rules, use `baccarat.stops.evaluate_rules` (exact replay on the
+same cards). Compare systems by loss per $100 bet, not per session: per session mostly measures how
+much was bet. Full study: `experiments/run_analysis.py` -> `results/analysis.json` ->
+`experiments/build_analysis_report.py` -> `reports/analysis.html`.
+
 Table rules (min/max, commission, decks, when-short policy, stop rule) are CLI options, not strategy code.
 `reports/` is generated output and is gitignored.

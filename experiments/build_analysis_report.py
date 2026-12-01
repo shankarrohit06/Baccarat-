@@ -71,6 +71,8 @@ def research_subset(r):
                                shoes=cc.get("shoes"),
                                best_count=g(lc, "best_count_pb", "name"),
                                best_count_ev=(g(lc, "best_count_pb", "ev_per_shoe_units", "mean") or 0) * 5)
+    eb = r.get("ev_calculator_check_full_8_deck_shoe_pct") or {}
+    out["edges"] = dict(banker=eb.get("banker", -1.06), player=eb.get("player", -1.24))
     rb = g(r, "route2_rebates", "stop_first_win_after_26")
     if rb:
         def pair(d):
@@ -121,11 +123,14 @@ svg text{font:13px Inter,system-ui,sans-serif}
 .felt .g{stroke:var(--fgrid)}
 .felt .zero{stroke:rgba(244,241,232,.55)}
 .felt .ax{fill:var(--fmute)}
+.felt .nm,.felt .vl{paint-order:stroke;stroke:var(--felt);stroke-width:4px;stroke-linejoin:round}
 .felt .nm{fill:var(--fink)}
 .felt .nm.y,.felt .vl.y{fill:var(--gold);font-weight:600}
 .felt .vl{fill:var(--fmute)}
 .felt .bar{fill:rgba(244,241,232,.38)}
 .felt .bar.y{fill:var(--gold)}
+.felt .ref{stroke:var(--fink);stroke-width:1.25;stroke-dasharray:4 3;opacity:.8}
+.felt .rl{fill:var(--fink);font-size:12px}
 .felt .wh{stroke:var(--fink);stroke-width:1.5}
 .felt .whh{stroke:#072318;stroke-width:3.5}
 .felt .tip{background:#072318;color:var(--fink);border-color:var(--fgrid)}
@@ -141,6 +146,8 @@ main .bar{fill:var(--mute);opacity:.6}
 main .bar.y{fill:var(--you);opacity:1}
 .ln{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}
 .ln2{fill:none;stroke:var(--mute);stroke-width:2;stroke-linejoin:round;opacity:.75}
+.band-fill{fill:var(--wash)}
+.eln{stroke:var(--acc);stroke-width:1.5;fill:none}
 .pt{fill:var(--mute);opacity:.75;stroke:var(--bg);stroke-width:1.5}
 .pt.y{fill:var(--you);opacity:1}
 .pt.on{stroke:var(--ink);stroke-width:2}
@@ -219,8 +226,9 @@ BODY = r"""
       <div class="two wide">
         <div class="scroll"><table id="losst"></table></div>
         <div>
-          <div class="fig" id="scat" tabindex="0" aria-label="Share of sessions ahead against average result for each stop-loss rule; use the arrow keys"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
-          <div class="keyrow"><span class="dy" id="ks1">Plain stop</span><span class="d">Stop-loss rules</span></div>
+          <h3 id="scath"></h3>
+          <div class="fig" id="scat" style="height:380px" tabindex="0" aria-label="Money bet per session against average result for every system; use the arrow keys"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
+          <div class="keyrow"><span class="dy">Your strategy</span><span class="d">Other systems</span><span class="q">House-edge band</span></div>
         </div>
       </div>
     </section>
@@ -235,6 +243,7 @@ BODY = r"""
       <h2 id="varh"></h2>
       <p class="cap" id="varc"></p>
       <div class="scroll"><table id="vart"></table></div>
+      <p class="note" id="varn" style="color:var(--mute)"></p>
     </section>
 
     <section class="sec" id="s-pos" hidden>
@@ -328,12 +337,27 @@ const bestStyle = V ? V.stop_style : top ? top.style : 'next-win';
 const bestLabel = bestN != null ? `best stop (${styleLabel(bestStyle, bestN)})` : 'best stop';
 
 // ---- every system, for the headline and the main chart
+const ruleLabel = r => {
+  const q = r.rule || {}, g = r.group, hs = q.stop_after != null ? `Hand-${num(q.stop_after)} stop` : null;
+  const ls = q.loss_streak_stop, ll = q.loss_limit, wt = q.win_target;
+  if (g === 'baseline' && q.stop_after != null) return q.stop_style === 'exact' ? `Your stop: hand ${num(q.stop_after)}` : `Your stop: first win after hand ${num(q.stop_after)}`;
+  if (g === 'loss_streak' && hs && ls != null) return `${hs} + quit after ${ls} losses`;
+  if (g === 'loss_limit' && hs && ll != null) return `${hs} + quit when down $${num(ll)}`;
+  if (g === 'win_target' && wt != null) return `Quit when up $${num(wt)} (no hand stop)`;
+  if (g === 'no_hand_stop' && ls != null) return wt != null ? `Quit after ${ls} losses or up $${num(wt)}` : `Quit after ${ls} losses (no hand stop)`;
+  return r.label || r.group;
+};
+const varLabel = r => r.stop_after === 1 && r.stop_style === 'next-win' ? `${r.title}, until first win` : `${r.title}, hand ${num(r.stop_after)}`;
+const mdLabel = r => r.max_doubles == null ? 'No cap on doubling' : `Give up after ${r.max_doubles} doubles`;
+const p100 = r => r.result_per_100_wagered, se100 = r => 100 * r.se_result / r.avg_wagered;
+const EDGE = R.edges || {banker: -1.06, player: -1.24};
 const items = [];
-if (V) items.push({label: `Your strategy, hand ${num(bestN)}`, short: 'Your strategy, best stop', r: V, you: true, kind: 'You'});
+const yourLabel = V ? (bestStyle === 'exact' ? `Your stop: hand ${num(bestN)}` : `Your stop: first win after hand ${num(bestN)}`) : '';
+if (V) items.push({label: yourLabel, long: `Your strategy, stop ${phr(bestStyle, bestN)}`, r: V, you: true, kind: 'You'});
 const baseRow = SL.find(r => r.group === 'baseline');
-for (const r of SL) { if (r.group === 'baseline' && V) continue; items.push({label: r.label, r, you: r.group === 'baseline', kind: r.group === 'baseline' ? 'You' : 'Stop-loss'}); }
-for (const r of VR) { if (isYours(r) && V) continue; items.push({label: `${r.title}, hand ${num(r.stop_after)}`, r, you: isYours(r), kind: 'Other system'}); }
-const systems = items.concat(MD.filter(r => r.max_doubles !== undefined).map(r => ({r, label: r.label})));
+for (const r of SL) { if (r.group === 'baseline' && V) continue; items.push({label: ruleLabel(r), long: r.label, r, you: r.group === 'baseline', kind: r.group === 'baseline' ? 'You' : 'Stop-loss'}); }
+for (const r of VR) { if (isYours(r) && V) continue; items.push({label: varLabel(r), long: `${r.title}, ${styleLabel(r.stop_style, r.stop_after)}`, r, you: isYours(r), kind: 'Other system'}); }
+const systems = items.concat(MD.map(r => ({r, label: mdLabel(r), long: r.label, kind: 'Doubling cap'})));
 const nSys = systems.length;
 const nonNeg = systems.filter(s => s.r.avg_result >= 0);
 const bestSys = systems.length ? systems.reduce((a, b) => b.r.avg_result > a.r.avg_result ? b : a) : null;
@@ -344,7 +368,8 @@ if (!nSys) {
   $('sub').textContent = 'This page fills in as the experiments finish.';
 } else if (!nonNeg.length) {
   $('headline').textContent = nSys > 2 ? `Nothing we tried made the average positive: all ${nSys} systems lost money per session` : 'Nothing we tried made the average positive';
-  $('sub').textContent = `The best of them, ${bestSys.label.toLowerCase().replace(/^you/, 'you')}, averaged ${money(bestSys.r.avg_result, true)} per session (${sdev(bestSys.r.se_result)}). Stops and bet sizing change how often you finish ahead and how much you lose when you do not. They do not change the average, because every bet has a negative expected value.`;
+  const pv = systems.map(s => Math.abs(p100(s.r))), pa = Math.min(...pv), pb = Math.max(...pv);
+  $('sub').textContent = `Per $100 bet, every system lost between ${money(pa)} and ${money(pb)}, which is about the house edge. Systems that lose less per session simply bet less.`;
 } else {
   const sig = nonNeg.filter(s => s.r.avg_result > 2 * s.r.se_result).length;
   $('headline').textContent = `${nonNeg.length} of ${nSys} systems averaged above zero${sig ? '' : ', but none by more than noise'}`;
@@ -362,50 +387,53 @@ if (R.rebates && R.rebates.turnover != null) figs.push([pct(R.rebates.turnover, 
 $('figs').replaceChildren(...figs.map(([v, l, n]) => { const d = el('div'); d.append(el('span', 'v', v), el('span', 'l', l), el('span', 'n', n)); return d; }));
 if (!figs.length) $('figs').hidden = true;
 
-// ---- 1b. main chart: average result by system
-const bars = items.filter(i => i.r).sort((a, b) => b.r.avg_result - a.r.avg_result);
+// ---- 1b. main chart: lost per $100 bet
+const bars = items.concat(systems.filter(s => s.kind === 'Doubling cap')).filter(i => i.r).sort((a, b) => p100(b.r) - p100(a.r));
 if (bars.length) {
   show('s-main');
-  const worst = bars[bars.length - 1];
-  $('mainh').textContent = nonNeg.length ? 'Average result per session, best to worst' : `Every bar is left of zero: the best average is ${money(bestSys.r.avg_result, true)}`;
-  $('mainnote').textContent = `Average result per session, with a whisker for one standard error. Worst: ${worst.label}, ${money(worst.r.avg_result, true)}. Hover a bar for % ahead and the chance of going broke.`;
+  const lo100 = Math.min(...bars.map(b => Math.abs(p100(b.r)))), hi100 = Math.max(...bars.map(b => Math.abs(p100(b.r))));
+  $('mainh').textContent = bars.every(b => p100(b.r) < 0) ? `Every system loses about ${money(lo100)} to ${money(hi100)} of every $100 bet` : `Per $100 bet, systems range from ${money(Math.min(...bars.map(b => p100(b.r))), true)} to ${money(Math.max(...bars.map(b => p100(b.r))), true)}`;
+  $('mainnote').textContent = `Average result per $100 bet, with a whisker for one standard error. The dashed lines are the house edge on Banker (${money(EDGE.banker)}) and Player (${money(EDGE.player)}). Ranking by average result per session would only reward betting less. Hover a bar for the detail.`;
   const box = $('bars'), svg = box.querySelector('svg'), tip = box.querySelector('.tip');
-  const short = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+  const short = (t, n) => t.length > n ? t.slice(0, n - 1) + '\u2026' : t;
   function drawBars() {
     const W = box.clientWidth;
     if (!W) return;
-    const narrow = W < 600, rowH = narrow ? 48 : 28, pad = 6, axisH = 34, H = pad + bars.length * rowH + axisH;
+    const narrow = W < 600, rowH = narrow ? 48 : 28, pad = 30, axisH = 34, H = pad + bars.length * rowH + axisH;
     box.style.height = H + 'px';
     const nameW = narrow ? 0 : Math.min(290, Math.round(W * .3)), valW = narrow ? 4 : 128;
     const xL = narrow ? 4 : nameW + 10, xR = W - valW;
-    let lo = Math.min(0, ...bars.map(b => b.r.avg_result - b.r.se_result)), hi = Math.max(0, ...bars.map(b => b.r.avg_result + b.r.se_result));
+    let lo = Math.min(0, EDGE.player, ...bars.map(b => p100(b.r) - se100(b.r))), hi = Math.max(0, ...bars.map(b => p100(b.r) + se100(b.r)));
     const tk = ticks(lo, hi, narrow ? 4 : 6), st = tk.length > 1 ? tk[1] - tk[0] : 1;
     lo = Math.floor(lo / st - 1e-9) * st; hi = Math.ceil(hi / st - 1e-9) * st;
-    const X = v => xL + (v - lo) / (hi - lo) * (xR - xL);
+    const X = v => xL + (v - lo) / (hi - lo) * (xR - xL), fmt = v => (v < 0 ? '\u2212' : '') + '$' + num(Math.abs(v), st < 1 ? 1 : 0);
     let s = '';
     for (let v = lo; v <= hi + st / 2; v += st) {
       const r = Math.round(v * 1e6) / 1e6;
-      s += `<line class="${r === 0 ? 'zero' : 'g'}" x1="${X(r)}" x2="${X(r)}" y1="${pad}" y2="${H - axisH + 4}"/><text class="ax" x="${X(r)}" y="${H - axisH + 22}" text-anchor="${r === lo && !narrow ? 'start' : r === hi ? 'end' : 'middle'}">${axMoney(r)}</text>`;
+      s += `<line class="${r === 0 ? 'zero' : 'g'}" x1="${X(r)}" x2="${X(r)}" y1="${pad}" y2="${H - axisH + 4}"/><text class="ax" x="${X(r)}" y="${H - axisH + 22}" text-anchor="${r === lo && !narrow ? 'start' : r === hi ? 'end' : 'middle'}">${fmt(r)}</text>`;
     }
     bars.forEach((b, i) => {
-      const y0 = pad + i * rowH, bh = narrow ? 14 : 14, by = narrow ? y0 + 24 : y0 + (rowH - bh) / 2, cy = by + bh / 2;
-      const v = b.r.avg_result, xv = X(v), xz = X(0), d = v < 0 ? -1 : 1, rr = Math.min(4, Math.abs(xv - xz));
+      const y0 = pad + i * rowH, bh = 14, by = narrow ? y0 + 24 : y0 + (rowH - bh) / 2, cy = by + bh / 2;
+      const v = p100(b.r), sev = se100(b.r), xv = X(v), xz = X(0), d = v < 0 ? -1 : 1, rr = Math.min(4, Math.abs(xv - xz));
       const path = d < 0 ? `M${xz},${by}H${xv + rr}Q${xv},${by} ${xv},${by + rr}V${by + bh - rr}Q${xv},${by + bh} ${xv + rr},${by + bh}H${xz}Z`
         : `M${xz},${by}H${xv - rr}Q${xv},${by} ${xv},${by + rr}V${by + bh - rr}Q${xv},${by + bh} ${xv - rr},${by + bh}H${xz}Z`;
-      const a = X(v - b.r.se_result), c = X(v + b.r.se_result), y = [by + 2, by + bh - 2];
+      const a = X(v - sev), c = X(v + sev), y = [by + 2, by + bh - 2];
       s += `<rect class="bh" data-i="${i}" tabindex="0" x="0" y="${y0}" width="${W}" height="${rowH}"/><path class="bar${b.you ? ' y' : ''}" d="${path}"/>`;
       s += `<g pointer-events="none">` + ['whh', 'wh'].map(c2 => `<line class="${c2}" x1="${a}" x2="${c}" y1="${cy}" y2="${cy}"/><line class="${c2}" x1="${a}" x2="${a}" y1="${y[0]}" y2="${y[1]}"/><line class="${c2}" x1="${c}" x2="${c}" y1="${y[0]}" y2="${y[1]}"/>`).join('') + `</g>`;
-      const vtxt = money(v, true) + ' ± $' + num(b.r.se_result, 2);
-      if (narrow) s += `<text class="nm${b.you ? ' y' : ''}" x="${xL}" y="${y0 + 16}">${esc(short(b.label, Math.floor((W - 140) / 6.4)))}</text><text class="vl${b.you ? ' y' : ''}" x="${W - 4}" y="${y0 + 16}" text-anchor="end">${vtxt}</text>`;
+      const vtxt = money(v, true) + ' \u00b1 $' + num(sev, 2);
+      if (narrow) s += `<text class="nm${b.you ? ' y' : ''}" x="${xL}" y="${y0 + 16}">${esc(short(b.label, Math.floor((W - 112) / 6.3)))}</text><text class="vl${b.you ? ' y' : ''}" x="${W - 4}" y="${y0 + 16}" text-anchor="end">${vtxt}</text>`;
       else s += `<text class="nm${b.you ? ' y' : ''}" x="0" y="${cy}" dy=".35em">${esc(short(b.label, Math.floor(nameW / 6.6)))}</text><text class="vl${b.you ? ' y' : ''}" x="${xR + 10}" y="${cy}" dy=".35em">${vtxt}</text>`;
     });
+    const bot = H - axisH + 4;
+    s += `<line class="ref" x1="${X(EDGE.banker)}" x2="${X(EDGE.banker)}" y1="${pad - 6}" y2="${bot}"/><text class="rl" x="${X(EDGE.banker) + 6}" y="${pad - 12}">${narrow ? 'Banker edge' : 'Banker house edge'} ${money(EDGE.banker)}</text>`;
+    s += `<line class="ref" x1="${X(EDGE.player)}" x2="${X(EDGE.player)}" y1="${pad - 6}" y2="${bot}"/><text class="rl" x="${X(EDGE.player) - 6}" y="${pad - 12}" text-anchor="end">${narrow ? 'Player edge' : 'Player house edge'} ${money(EDGE.player)}</text>`;
     svg.innerHTML = s;
     tip.hidden = true;
     svg.querySelectorAll('.bh').forEach(h => {
       const sh = () => {
         const b = bars[+h.dataset.i], r = b.r;
-        tipText(tip, b.label, `${money(r.avg_result, true)} ${sdev(r.se_result)} per session`, `${pct(r.ahead_pct)} ahead, ${pct(r.broke_pct)} went broke`, `${money(r.result_per_100_wagered, true)} per $100 bet`, b.kind);
-        placeTip(tip, Math.min(W * .6, Math.max(20, X(r.avg_result))), pad + (+h.dataset.i) * rowH + rowH, W);
+        tipText(tip, b.label, b.long !== b.label ? b.long : null, `${money(p100(r), true)} ${'\u00b1\u00a0$' + num(se100(r), 2)} per $100 bet`, `${money(r.avg_result, true)} ${sdev(r.se_result)} per session, bets ${money(r.avg_wagered)}`, `${pct(r.ahead_pct)} ahead, ${pct(r.broke_pct)} went broke`);
+        placeTip(tip, Math.min(W * .6, Math.max(20, X(p100(r)))), pad + (+h.dataset.i) * rowH + rowH, W);
       };
       h.addEventListener('pointerenter', sh); h.addEventListener('focus', sh);
       h.addEventListener('pointerleave', () => { tip.hidden = true; }); h.addEventListener('blur', () => { tip.hidden = true; });
@@ -421,9 +449,9 @@ if (LV) {
   const bests = LV.map(l => l.best_n), same = bests.every(n => n === bests[0]);
   const inPlateau = LV.every(l => bests.every(n => n >= l.plateau[0] && n <= l.plateau[1]));
   const first = LV[0], last = LV[LV.length - 1];
-  $('scanh').textContent = same ? `Yes: hand ${num(bests[0])} stays best from ${num(first.sessions)} to ${num(last.sessions)} sessions`
-    : inPlateau ? `Nearly: the best hand moves from ${num(first.best_n)} to ${num(last.best_n)}, but each stays on the flat top of the others`
-    : `No: the best hand moves from ${num(first.best_n)} at ${num(first.sessions)} sessions to ${num(last.best_n)} at ${num(last.sessions)}`;
+  const pl = Math.max(...LV.map(l => l.plateau[0])), ph = Math.min(...LV.map(l => l.plateau[1])), ok = pl <= ph;
+  const a = Math.min(...bests), b = Math.max(...bests), rl = ok ? pl : Math.min(...LV.map(l => l.plateau[0])), rh = ok ? ph : Math.max(...LV.map(l => l.plateau[1]));
+  $('scanh').textContent = `The best stop ${b - a > rh - rl ? 'moves between' : 'stays at'} hand ${num(a)}${a === b ? '' : (b - a > rh - rl ? ' and ' : '\u2013') + num(b)}; anything from ${num(rl)} to ${num(rh)} is about as good`;
   $('scanc').textContent = `Each row ran a fresh set of sessions with no stop, then asked which walk-away hand left the most sessions ahead. The plateau is every hand within a point of the best, so small differences inside it are noise.`;
   table($('levels'), ['Sessions', 'Best hand', 'Rule', '% ahead', 'Plateau'], LV.map(l => ({
     cls: l === last ? 'you' : null,
@@ -489,63 +517,61 @@ if (LV) {
   } else $('curve').parentElement.hidden = true;
 }
 
-// ---- 3. stop-losses
+// ---- 3. stop-losses, and why they lose the same per $100
+const lab = (short, long) => { const f = el('span', null, short); if (long && long !== short) f.title = long; return f; };
 if (SL.length) {
   show('s-loss');
-  const base = baseRow || (V ? {...V, label: 'Plain stop'} : null);
-  const others = SL.filter(r => r.group !== 'baseline');
-  const GN = {baseline: 'Plain stop', loss_streak: 'Quit after k losses in a row', loss_limit: 'Quit when down $X', win_target: 'Quit when up $X', no_hand_stop: 'No hand stop, only the rule'};
+  const GN = {loss_streak: 'Hand stop + quit after k losses in a row', loss_limit: 'Hand stop + quit when down $X', win_target: 'Quit when up $T, no hand stop', no_hand_stop: 'No hand stop'};
   const order = ['baseline', 'loss_streak', 'loss_limit', 'win_target', 'no_hand_stop'];
-  const better = base ? others.filter(r => r.avg_result > base.avg_result + 2 * Math.hypot(r.se_result, base.se_result)) : [];
-  const maxA = Math.max(...SL.map(r => r.ahead_pct)), bestRule = SL.reduce((a, b) => b.avg_result > a.avg_result ? b : a);
   const xs = SL.map(r => r.ahead_pct), ys = SL.map(r => r.avg_result), mx = sum(xs) / xs.length, my = sum(ys) / ys.length;
   const cov = sum(xs.map((x, i) => (x - mx) * (ys[i] - my)));
-  $('lossh').textContent = nonNeg.length && SL.some(r => r.avg_result >= 0) ? 'Some stop-loss rules averaged above zero' :
-    better.length ? `${better.length} of ${others.length} stop-loss rules beat the plain stop on average, and every one still loses` :
-    `No stop-loss beat the plain stop: the best rule averages ${money(bestRule.avg_result, true)}`;
-  $('lossc').textContent = `${num(A.stop_loss.sessions)} sessions per rule (seed ${A.stop_loss.seed}), each played until broke, the rule fired or ${num(A.stop_loss.max_hands)} hands.` +
-    (cov < 0 ? ` The rules that finish ahead more often (up to ${pct(maxA)}) average less, because the sessions they lose cost more. Gaps smaller than two standard errors are noise.` : ` Gaps smaller than two standard errors are noise.`);
+  const pr = SL.map(r => p100(r)), wg = SL.map(r => r.avg_wagered);
+  $('lossh').textContent = SL.some(r => r.avg_result >= 0) ? 'Some stop-loss rules averaged above zero' :
+    cov > 0 ? 'Rules that lose less per session also send fewer sessions home ahead, and per $100 bet they all lose about the same'
+    : 'A stop-loss changes how often you finish ahead, but per $100 bet every rule loses about the same';
+  $('lossc').textContent = `${num(A.stop_loss.sessions)} sessions per rule (seed ${A.stop_loss.seed}), each played until broke, the rule fired or ${num(A.stop_loss.max_hands)} hands. Per $100 bet the rules lose between ${money(Math.min(...pr.map(Math.abs)))} and ${money(Math.max(...pr.map(Math.abs)))}. A rule that loses less per session is one that bets less (${money(Math.min(...wg))} to ${money(Math.max(...wg))} per session). Hover a rule name for its full wording.`;
   const rows = [];
   for (const g of order) {
     const rs = SL.filter(r => r.group === g);
     if (!rs.length) continue;
-    if (g !== 'baseline') rows.push({group: GN[g]});
-    rs.forEach(r => rows.push({cls: g === 'baseline' ? 'you' : null, cells: [g === 'baseline' ? you(r.label || 'Plain stop', true) : r.label, ...metricCells(r)]}));
+    if (g !== 'baseline') rows.push({group: GN[g] || g});
+    rs.forEach(r => rows.push({cls: g === 'baseline' ? 'you' : null, wrap: true, cells: [g === 'baseline' ? you(ruleLabel(r), true) : lab(ruleLabel(r), r.label), ...metricCells(r)]}));
   }
   table($('losst'), ['Rule', ...METRIC_HEADS], rows);
 
-  const pts = SL.map(r => ({x: r.ahead_pct, y: r.avg_result, label: r.label, r, y0: r.group === 'baseline'})).sort((a, b) => a.x - b.x);
+  const pts = systems.filter(s => s.r.avg_wagered > 0 && s.r.avg_result < 0).map(s => ({...s, x: s.r.avg_wagered, y: -s.r.avg_result})).sort((a, b) => a.x - b.x);
+  const eb = -EDGE.banker / 100, ep = -EDGE.player / 100;
+  const near = pts.filter(p => Math.abs(p100(p.r)) >= -EDGE.banker - 0.15 && Math.abs(p100(p.r)) <= -EDGE.player + 0.15).length;
+  $('scath').textContent = `The less you bet, the less you lose: ${near} of ${pts.length} systems sit on the house-edge line`;
   const box = $('scat'), svg = box.querySelector('svg'), tip = box.querySelector('.tip');
   let geo = null, idx = -1;
+  const l10 = Math.log10, lowTxt = v => (v < 1 ? '−$' + num(v, v < 0.1 ? 2 : 1) : '−$' + num(v));
   function drawScat() {
     const W = box.clientWidth, H = box.clientHeight;
-    if (!W || !H) return;
+    if (!W || !H || !pts.length) return;
     const m = {l: 58, r: 16, t: 24, b: 44};
-    let xlo = Math.min(...xs) - 2, xhi = Math.min(100, Math.max(...xs) + 2), ylo = Math.min(...ys), yhi = Math.max(...ys);
-    const yp = (yhi - ylo) * .08 || 1; ylo -= yp; yhi = Math.min(yhi + yp, 0.0001 + Math.max(yhi + yp, 0) );
-    const xt = ticks(xlo, xhi, W < 420 ? 3 : 5), yt = ticks(ylo, yhi, 4);
-    xlo = Math.min(xlo, xt[0]); xhi = Math.max(xhi, xt[xt.length - 1]);
-    ylo = Math.min(ylo, yt[0]); yhi = Math.max(yhi, yt[yt.length - 1]);
-    const X = v => m.l + (v - xlo) / (xhi - xlo) * (W - m.l - m.r), Y = v => m.t + (yhi - v) / (yhi - ylo) * (H - m.t - m.b);
-    let s = '';
-    for (const v of yt) s += `<line class="${v === 0 ? 'zero' : 'g'}" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end">${axMoney(v)}</text>`;
-    for (const v of xt) s += `<text class="ax" x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}%</text>`;
-    s += `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
-    s += `<text class="ax" x="${m.l}" y="12">Average result per session</text><text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">Sessions finishing ahead</text>`;
-    pts.forEach((p, i) => { s += `<circle class="pt${p.y0 ? ' y' : ''}" data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.y0 ? 6 : 5}"/>`; });
-    const lab = new Set(); const bp = pts.find(p => p.y0); if (bp) lab.add(bp);
-    lab.add(pts.reduce((a, b) => b.y < a.y ? b : a));
-    for (const p of lab) { const px = X(p.x), right = px < W - 150, tx = p.label.length * 6.6; s += `<text class="lab" x="${right ? px + 10 : px - 10}" y="${Y(p.y) - 9}" text-anchor="${right ? 'start' : 'end'}">${p.y0 ? 'Plain stop' : ''}${p.y0 ? '' : esc(p.label.length > 26 ? p.label.slice(0, 25) + '…' : p.label)}</text>`; }
-    s += `<rect class="hit" x="${m.l}" y="${m.t - 10}" width="${W - m.l - m.r}" height="${H - m.t - m.b + 14}"/>`;
-    svg.innerHTML = s; tip.hidden = true; geo = {X, Y, W, m};
+    const xlo = Math.pow(10, Math.floor(l10(Math.min(...pts.map(p => p.x)) * .9))), xhi = Math.pow(10, Math.ceil(l10(Math.max(...pts.map(p => p.x)) * 1.1)));
+    const ylo = Math.pow(10, Math.floor(l10(Math.min(...pts.map(p => p.y)) * .9))), yhi = Math.pow(10, Math.ceil(l10(Math.max(...pts.map(p => p.y)) * 1.1)));
+    const X = v => m.l + (l10(v) - l10(xlo)) / (l10(xhi) - l10(xlo)) * (W - m.l - m.r), Y = v => m.t + (l10(v) - l10(ylo)) / (l10(yhi) - l10(ylo)) * (H - m.t - m.b);
+    let sv = `<defs><clipPath id="spclip"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>`;
+    for (let v = ylo; v <= yhi * 1.01; v *= 10) sv += `<line class="g" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end">${lowTxt(v)}</text>`;
+    for (let v = xlo; v <= xhi * 1.01; v *= 10) sv += `<text class="ax" x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">$${num(v)}</text>`;
+    sv += `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`;
+    sv += `<text class="ax" x="${m.l}" y="12">Average result per session (log scale)</text><text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">Money bet per session (log scale)</text>`;
+    const ln = e => `${X(xlo)},${Y(e * xlo)} ${X(xhi)},${Y(e * xhi)}`;
+    sv += `<g clip-path="url(#spclip)"><polygon class="band-fill" points="${ln(eb)} ${X(xhi)},${Y(ep * xhi)} ${X(xlo)},${Y(ep * xlo)}"/><polyline class="eln" points="${ln(eb)}"/><polyline class="eln" points="${ln(ep)}"/></g>`;
+    sv += `<text class="lab" x="${m.l + 8}" y="${H - m.b - 12}" text-anchor="start">House edge: ${pct(-EDGE.banker, 2)} to ${pct(-EDGE.player, 2)} of money bet</text>`;
+    pts.forEach((p, i) => { sv += `<circle class="pt${p.you ? ' y' : ''}" data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.you ? 6.5 : 5}"/>`; });
+    sv += `<rect class="hit" x="${m.l}" y="${m.t - 10}" width="${W - m.l - m.r}" height="${H - m.t - m.b + 14}"/>`;
+    svg.innerHTML = sv; tip.hidden = true; geo = {X, Y, W, m};
   }
   function showS(i) {
     if (!geo) return;
     idx = Math.max(0, Math.min(pts.length - 1, i));
     svg.querySelectorAll('.pt').forEach((c, j) => c.classList.toggle('on', j === idx));
     const p = pts[idx], r = p.r;
-    tipText(tip, p.label, `${money(r.avg_result, true)} ${sdev(r.se_result)} per session`, `${pct(r.ahead_pct)} ahead, ${pct(r.broke_pct)} went broke`);
-    placeTip(tip, geo.X(p.x), Math.max(4, geo.Y(p.y) - 70), geo.W);
+    tipText(tip, p.label, p.long !== p.label ? p.long : null, `bets ${money(r.avg_wagered)} per session`, `${money(r.avg_result, true)} ${sdev(r.se_result)} per session`, `${money(p100(r), true)} per $100 bet`);
+    placeTip(tip, geo.X(p.x), Math.max(4, geo.Y(p.y) - 80), geo.W);
   }
   svg.addEventListener('pointermove', e => {
     if (!geo) return;
@@ -566,25 +592,26 @@ if (SL.length) {
 // ---- 4. max doublings
 if (MD.length) {
   show('s-dbl');
-  const rs = MD.slice().sort((a, b) => a.max_doubles - b.max_doubles);
+  const rs = MD.slice().sort((a, b) => (a.max_doubles == null ? 1e9 : a.max_doubles) - (b.max_doubles == null ? 1e9 : b.max_doubles));
   const lo = rs[0], hi = rs[rs.length - 1];
   const avgs = rs.map(r => r.avg_result), spread = Math.max(...avgs) - Math.min(...avgs), maxSe = Math.max(...rs.map(r => r.se_result));
-  $('dblh').textContent = spread < 4 * maxSe ? 'Giving up the doubling barely moves the average' : `Giving up the doubling moves the average by ${money(spread)}`;
-  $('dblc').textContent = `${num(A.max_doubles.sessions)} sessions per row (seed ${A.max_doubles.seed}). "${lo.label}": ${pct(lo.ahead_pct)} ahead, average ${money(lo.avg_result, true)}. "${hi.label}": ${pct(hi.ahead_pct)} ahead, average ${money(hi.avg_result, true)}. Capping the doubling changes how often you win far more than what you keep.`;
-  table($('dblt'), ['Doublings allowed', ...METRIC_HEADS, 'Bet per session'], rs.map(r => ({cls: r === hi && false ? 'you' : null, cells: [r.label, ...metricCells(r), money(r.avg_wagered)]})));
+  const pp = rs.map(r => Math.abs(p100(r)));
+  $('dblh').textContent = Math.max(...pp) - Math.min(...pp) < 0.3 ? 'Giving up the doubling cuts the loss per session only because you bet less' : `Giving up the doubling moves the loss per $100 bet from ${money(Math.min(...pp))} to ${money(Math.max(...pp))}`;
+  $('dblc').textContent = `${num(A.max_doubles.sessions)} sessions per row (seed ${A.max_doubles.seed}). "${mdLabel(lo)}": ${pct(lo.ahead_pct)} ahead, average ${money(lo.avg_result, true)}. "${mdLabel(hi)}": ${pct(hi.ahead_pct)} ahead, average ${money(hi.avg_result, true)}. Per $100 bet every row loses about the same, ${money(Math.min(...pp))} to ${money(Math.max(...pp))}; a tighter cap just means less money bet per session.`;
+  table($('dblt'), ['Doublings allowed', ...METRIC_HEADS, 'Bet per session'], rs.map(r => ({cls: r === hi && false ? 'you' : null, wrap: true, cells: [lab(mdLabel(r), r.label), ...metricCells(r), money(r.avg_wagered)]})));
 }
 
 // ---- 5. variants
 if (VR.length) {
   show('s-var');
-  const rs = VR.slice().sort((a, b) => b.avg_result - a.avg_result), yi = rs.findIndex(isYours);
-  const bv = rs[0];
-  $('varh').textContent = nonNeg.length && rs.some(r => r.avg_result >= 0) ? `${rs.filter(r => r.avg_result >= 0).length} of ${rs.length} betting systems averaged above zero`
-    : yi >= 0 ? `All ${rs.length} betting systems lose; yours ranks ${yi + 1} of ${rs.length}` : `All ${rs.length} betting systems lose; the best averages ${money(bv.avg_result, true)}`;
+  const rs = VR.slice().sort((a, b) => p100(b) - p100(a)), pv = rs.map(r => Math.abs(p100(r)));
+  $('varh').textContent = rs.some(r => r.avg_result >= 0) ? `${rs.filter(r => r.avg_result >= 0).length} of ${rs.length} betting systems averaged above zero` : `All ${rs.length} betting systems lose, between ${money(Math.min(...pv))} and ${money(Math.max(...pv))} per $100 bet`;
+  const uf = rs.filter(r => r.stop_after === 1 && r.stop_style === 'next-win'), uw = uf.map(r => r.avg_wagered);
+  $('varn').textContent = uf.length ? `"Until first win" means bet until your first win, then leave. Those systems bet only ${money(Math.min(...uw))} to ${money(Math.max(...uw))} per session, so they lose little per session. Sorted by loss per $100 bet.` : 'Sorted by loss per $100 bet.';
   $('varc').textContent = `${num(A.variants.sessions)} sessions per system. Each system's best stop was found on seed ${g2(A.variants, 'seeds', 'scan')} and re-checked on fresh cards, seed ${g2(A.variants, 'seeds', 'check')}. The scan column shows the % ahead the stop promised; the re-check column is what it did on new cards.`;
   table($('vart'), ['System', 'Best stop', '% ahead, scan', '% ahead, re-check', 'Went broke', 'Average result', 'Per $100 bet'], rs.map(r => ({
     cls: isYours(r) ? 'you' : null,
-    cells: [you(r.title, isYours(r)), styleLabel(r.stop_style, r.stop_after), pct(r.scan_ahead_pct), pct(r.ahead_pct), pct(r.broke_pct), avgCell(r), money(r.result_per_100_wagered, true)]
+    wrap: true, cells: [you(r.title, isYours(r)), (r.stop_after === 1 && r.stop_style === 'next-win' ? 'until first win' : styleLabel(r.stop_style, r.stop_after)), pct(r.scan_ahead_pct), pct(r.ahead_pct), pct(r.broke_pct), avgCell(r), money(r.result_per_100_wagered, true)]
   })));
 }
 function g2(o, a, b) { return o && o[a] ? o[a][b] : '?'; }
