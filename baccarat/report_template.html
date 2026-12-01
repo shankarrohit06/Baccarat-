@@ -57,6 +57,14 @@ main .dot{fill:var(--acc);stroke:var(--bg);stroke-width:2}
 .area{fill:var(--wash)}
 .ln{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}
 .bar{fill:var(--acc);pointer-events:none}
+.bar.neg{fill:var(--bk)}
+.ln2{fill:none;stroke:var(--mute);stroke-width:2;stroke-linejoin:round;opacity:.75}
+main .zero{stroke:var(--axis)}
+.felt .stopl{stroke:var(--fink);opacity:.6}
+[hidden]{display:none!important}
+.keyrow{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 0;font-size:13px;color:var(--mute)}
+.keyrow span::before{content:"";display:inline-block;width:18px;height:2px;margin:0 7px 4px 0;vertical-align:middle;background:var(--acc)}
+.keyrow span.q::before{background:var(--mute)}
 .hit{fill:transparent;cursor:crosshair}
 .bh{fill:transparent;outline:none}
 .bh:hover+.bar,.bh:focus+.bar,.bar.on{opacity:.72}
@@ -107,6 +115,20 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywher
 
 <main class="band">
   <div class="wrap">
+    <div class="two" id="scanrow" hidden>
+      <section>
+        <h2 id="scanh"></h2>
+        <p class="cap" id="scanc"></p>
+        <div class="fig sm" id="scanwin" tabindex="0" aria-label="Share of sessions ending ahead for each stopping hand; use the arrow keys"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
+        <div class="keyrow"><span id="kwin1"></span><span class="q" id="kwin2"></span></div>
+      </section>
+      <section>
+        <h2 id="avgh"></h2>
+        <p class="cap" id="avgc"></p>
+        <div class="fig sm" id="scanavg" tabindex="0" aria-label="Average result per session for each stopping hand; use the arrow keys"><svg aria-hidden="true"></svg><div class="tip" hidden></div></div>
+        <div class="keyrow"><span id="kavg"></span></div>
+      </section>
+    </div>
     <div class="two">
       <section>
         <h2 id="survh"></h2>
@@ -144,7 +166,7 @@ const S = D.stats, ST = D.settings, F = D.featured, START = ST.bankroll, NAMES =
 const $ = id => document.getElementById(id);
 const num = (v, d = 0) => Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const sgn = (v, sign) => v < 0 ? '−' : (sign && v > 0 ? '+' : '');
-const money = (v, sign) => { const a = Math.abs(v); return sgn(v, sign) + '$' + num(a, a < 100 && Math.round(a * 100) % 100 ? 2 : 0); };
+const money = (v, sign) => { const a = Math.abs(v); return sgn(v, sign) + '\u2060$' + num(a, a < 100 && Math.round(a * 100) % 100 ? 2 : 0); };
 const axMoney = (v, sign) => { const a = Math.abs(v); return sgn(v, sign) + '$' + (a >= 10000 ? num(a / 1000, a % 1000 ? 1 : 0) + 'K' : num(a)); };
 const pct = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '') + '%';
 const plural = (n, w) => `${num(n)} ${w}${n === 1 ? '' : 's'}`;
@@ -170,19 +192,33 @@ function placeTip(tip, x, y, W) {
 function tipText(tip, strong, ...lines) {
   tip.replaceChildren(el('strong', null, strong), ...lines.filter(Boolean).map(t => el('span', null, t)));
 }
-const mostlyBroke = S.busted_pct >= 50;
+const STOP = ST.stop_after, SC = D.scan, T = D.table;
+const mostlyBroke = S.busted_pct >= 50 && !STOP;
 const sessionNo = '#' + (F.index + 1);
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 // ---- header text and figures
 $('headline').textContent = D.headline + '.';
 const base = D.strategy.params.base_bet;
-$('sub').textContent = `${D.strategy.title}${base != null ? ` with a ${money(base)} base bet` : ''}. ` +
-  `Each of ${num(S.sessions)} sessions starts with ${money(START)} and plays ${ST.decks}-deck baccarat, dealt card by card, until the money runs out.`;
+const strat = `${D.strategy.title}${base != null ? ` with a ${money(base)} base bet` : ''}`;
+$('sub').textContent = STOP
+  ? `${strat}, plus a stop rule: ${D.stop_text}. ${num(S.sessions)} fresh sessions, each starting with ${money(START)} at ${ST.decks}-deck baccarat.` +
+    (SC ? ` Without a stop, the typical bankroll lasted ${num(SC.no_stop.busted_hands_median)} hands before going broke (${num(SC.no_stop.busted_hands_mean)} on average).` : '')
+  : `${strat}. Each of ${num(S.sessions)} sessions starts with ${money(START)} and plays ${ST.decks}-deck baccarat, dealt card by card, until the money runs out.`;
 const hrs = S.hands_median / D.hands_per_hour;
 const doubled = S.ever_up[String(Math.trunc(START))];
-const figs = [
+const duration = hrs < 1 ? `about ${Math.max(1, Math.round(hrs * 60))} minutes at a live table` : `about ${num(hrs, hrs < 10 ? 1 : 0)} hours at a live table`;
+const broke10 = 100 * (1 - Math.pow(1 - S.busted_pct / 100, 10));
+const figs = STOP ? [
+  [pct(S.ahead_pct), 'Walked away ahead', `${num(S.ahead)} of ${num(S.sessions)} sessions`],
+  [money(S.win_mean, true), 'Average winning session', `typical session ${num(S.hands_median)} hands`],
+  [money(S.loss_mean, true), 'Average losing session', `${pct(S.behind_pct)} of sessions; ${pct(S.busted_pct)} lost all ${money(START)}`],
+  [money(S.final_mean, true), 'Average result per session', 'wins and losses together'],
+  [num(S.hands_median), 'Hands per session', duration],
+  [pct(broke10), 'Broke at least once in 10 sessions', 'if you play it 10 times'],
+] : [
   [pct(S.busted_pct), 'Went broke', `${num(S.busted)} of ${num(S.sessions)} sessions`],
-  [num(S.hands_median), 'Hands in a typical session', hrs < 1 ? `about ${Math.round(hrs * 60)} minutes at a live table` : `about ${num(hrs, hrs < 10 ? 1 : 0)} hours at a live table`],
+  [num(S.hands_median), 'Hands in a typical session', duration],
   [money(S.peak_median, true), 'Typical peak profit', mostlyBroke ? 'the high point before the fall' : 'highest point reached'],
   [doubled != null ? pct(doubled) : '–', 'Doubled at some point', `were ${money(START, true)} ahead`],
   [money(S.biggest_bet), 'Biggest single bet', ST.table_max ? `table max ${money(ST.table_max)}` : 'at a table with no maximum'],
@@ -191,10 +227,10 @@ const figs = [
 $('figs').replaceChildren(...figs.map(([v, l, n]) => { const d = el('div'); d.append(el('span', 'v', v), el('span', 'l', l), el('span', 'n', n)); return d; }));
 $('kfeat').textContent = `Median-length session (${sessionNo})`;
 $('kfaint').textContent = `${num(D.samples.length)} other sessions`;
-const reasonText = {broke: 'ran out of money', short: "couldn't cover the next bet", walked: 'walked away', max_hands: `were still playing at ${num(ST.max_hands)} hands`};
+const reasonText = {broke: 'ran out of money', short: "couldn't cover the next bet", walked: 'walked away', stopped: 'walked away at the stop', max_hands: `were still playing at ${num(ST.max_hands)} hands`};
 const reasons = Object.entries(D.end_reasons).sort((a, b) => b[1].n - a[1].n);
 $('pnlnote').textContent = reasons.map(([k, r], i) => `${i ? num(r.n) : plural(r.n, 'session')} ${reasonText[k] || r.label}`).join('; ') +
-  `. Lines that leave the frame kept going past ${num(D.view.xmax)} hands or above ${money(D.view.ymax, true)}.`;
+  (STOP ? '.' : `. Lines that leave the frame kept going past ${num(D.view.xmax)} hands or above ${money(D.view.ymax, true)}.`);
 
 // ---- main chart: P&L by hand
 const pnlBox = $('pnl'), pnlSvg = pnlBox.querySelector('svg'), pnlTip = pnlBox.querySelector('.tip');
@@ -215,14 +251,15 @@ function drawPnl() {
   s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(-START)}" y2="${Y(-START)}" class="bust"/>`;
   s += `<g clip-path="url(#pclip)">${D.samples.map(p => `<path d="${path(p)}" class="smp"/>`).join('')}<path d="${path(F.points)}" class="feat"/></g>`;
   s += `<text x="${m.l + 8}" y="${Y(-START) - 8}" class="lab">Broke</text>`;
+  if (STOP && STOP <= x1) s += `<line class="stopl" x1="${X(STOP)}" x2="${X(STOP)}" y1="${m.t - 6}" y2="${H - m.b}"/><text class="lab" x="${X(STOP) - 6}" y="${m.t - 10}" text-anchor="end">Stop: hand ${num(STOP)}</text>`;
   const anchor = x => x > W - 150 ? 'end' : x < m.l + 120 ? 'start' : 'middle';
-  if (F.peak > 0 && F.peak_hand <= x1) {
+  if (!STOP && F.peak > 0 && F.peak_hand <= x1) {
     const px = X(F.peak_hand), py = Y(F.peak);
     s += `<circle class="dot" cx="${px}" cy="${py}" r="4.5"/><text class="lab" x="${px}" y="${py - 12}" text-anchor="${anchor(px)}">Peak ${money(F.peak, true)} on hand ${num(F.peak_hand)}</text>`;
   }
   if (F.hands <= x1) {
-    const ex = X(F.hands), ey = Y(F.final), left = ex > m.l + 200;
-    s += `<circle class="dot end" cx="${ex}" cy="${ey}" r="4.5"/><text class="lab" x="${left ? ex - 10 : ex + 10}" y="${ey - 12}" text-anchor="${left ? 'end' : 'start'}">${F.busted ? 'Broke' : 'Ended'} on hand ${num(F.hands)}</text>`;
+    const ex = X(F.hands), ey = Y(F.final), left = ex > m.l + 200, below = STOP && !F.busted;
+    s += `<circle class="dot${F.busted ? ' end' : ''}" cx="${ex}" cy="${ey}" r="4.5"/><text class="lab" x="${left ? ex - 10 : ex + 10}" y="${below ? ey + 22 : ey - 12}" text-anchor="${left ? 'end' : 'start'}">${F.busted ? 'Broke' : F.end_reason === 'stopped' ? `Walked away ${money(F.final, true)}` : 'Ended'} on hand ${num(F.hands)}</text>`;
   }
   s += `<line class="xh" id="pxh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="dot" id="pdot" r="4.5" visibility="hidden"/>`;
   s += `<rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}"/>`;
@@ -261,20 +298,23 @@ pnlBox.addEventListener('keydown', e => {
 });
 
 // ---- survival chart
-$('survh').textContent = mostlyBroke ? `Half the bankrolls were gone by hand ${num(S.hands_median)}` : `${pct(S.busted_pct)} went broke within ${num(ST.max_hands)} hands`;
-$('survc').textContent = `Share of the ${num(S.sessions)} sessions still at the table after each number of hands. One in ten lasted past ${num(S.hands_p90)} hands; one in ten was over by hand ${num(S.hands_p10)}.`;
+$('survh').textContent = STOP ? `${pct(S.busted_pct)} went broke before they could walk away`
+  : mostlyBroke ? `Half the bankrolls were gone by hand ${num(S.hands_median)}` : `${pct(S.busted_pct)} went broke within ${num(ST.max_hands)} hands`;
+$('survc').textContent = STOP ? `Share of the ${num(S.sessions)} sessions not yet broke after each hand; the rest walked away at the stop.`
+  : `Share of the ${num(S.sessions)} sessions not yet broke after each number of hands. One in ten lasted past ${num(S.hands_p90)} hands; one in ten was broke by hand ${num(S.hands_p10)}.`;
 const svBox = $('surv'), svSvg = svBox.querySelector('svg'), svTip = svBox.querySelector('.tip');
 let sg = null, sIdx = -1;
 function drawSurv() {
   const W = svBox.clientWidth, H = svBox.clientHeight;
   if (!W || !H) return;
   const P = D.survival, x1 = P[P.length - 1][0], m = {l: 44, r: 12, t: 26, b: 30};
-  const X = h => m.l + h / x1 * (W - m.l - m.r), Y = v => m.t + (100 - v) / 100 * (H - m.t - m.b);
+  const ylo = STOP ? Math.max(0, Math.floor((Math.min(...P.map(p => p[1])) - 0.5) / 5) * 5) : 0;
+  const X = h => m.l + h / x1 * (W - m.l - m.r), Y = v => m.t + (100 - v) / (100 - ylo) * (H - m.t - m.b);
   let s = '';
-  for (const v of [0, 25, 50, 75, 100]) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v ? 'g' : 'base'}"/><text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${v}%</text>`;
+  for (const v of ticks(ylo, 100, 4)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" class="${v > ylo ? 'g' : 'base'}"/><text x="${m.l - 8}" y="${Y(v)}" dy=".35em" text-anchor="end" class="ax">${v}%</text>`;
   for (const h of ticks(0, x1, W < 420 ? 3 : 5)) s += `<text x="${X(h)}" y="${H - m.b + 20}" text-anchor="${h === 0 ? 'start' : 'middle'}" class="ax">${num(h)}${h === 0 && W >= 420 ? ' hands' : ''}</text>`;
   const line = P.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('L');
-  s += `<path class="area" d="M${line}L${X(x1)},${Y(0)}L${X(0)},${Y(0)}Z"/><path class="ln" d="M${line}"/>`;
+  s += `<path class="area" d="M${line}L${X(x1)},${Y(ylo)}L${X(0)},${Y(ylo)}Z"/><path class="ln" d="M${line}"/>`;
   if (mostlyBroke && S.hands_median <= x1) {
     const mx = X(S.hands_median), my = Y(50), right = mx < W - 190;
     s += `<circle class="dot" cx="${mx}" cy="${my}" r="4.5"/><text class="lab" x="${right ? mx + 10 : mx - 10}" y="${my - 10}" text-anchor="${right ? 'start' : 'end'}">Half gone by hand ${num(S.hands_median)}</text>`;
@@ -291,7 +331,7 @@ function showSurv(i) {
   const xh = $('sxh'), dot = $('sdot');
   xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
   dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
-  tipText(svTip, `${pct(p[1])} still playing`, `after ${num(Math.round(p[0]))} hands`);
+  tipText(svTip, `${pct(p[1])} not yet broke`, `after ${num(Math.round(p[0]))} hands`);
   placeTip(svTip, x, 8, sg.W);
 }
 function hideSurv() { svTip.hidden = true; const xh = $('sxh'), dot = $('sdot'); if (xh) { xh.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); } }
@@ -308,9 +348,11 @@ svBox.addEventListener('keydown', e => {
 });
 
 // ---- peak-profit histogram
-const B = D.peak_bins;
-$('peakh').textContent = mostlyBroke ? `The typical bankroll peaked at ${money(S.peak_median, true)} before going broke` : `Most sessions peaked around ${money(S.peak_median, true)}`;
-$('peakc').textContent = `Sessions grouped by the highest profit they reached. ${pct(S.ever_up[Object.keys(S.ever_up)[0]])} got at least ${money(+Object.keys(S.ever_up)[0], true)} ahead; the best reached ${money(S.peak_max, true)}.`;
+const B = D.hist.bins, FINAL = D.hist.kind === 'final';
+$('peakh').textContent = FINAL ? `Most sessions won a little; ${pct(S.busted_pct)} lost all ${money(START)}` : mostlyBroke ? `The typical bankroll peaked at ${money(S.peak_median, true)} before going broke` : `Most sessions peaked around ${money(S.peak_median, true)}`;
+$('peakc').textContent = FINAL
+  ? `Sessions grouped by how they ended. Winners averaged ${money(S.win_mean, true)}; losers averaged ${money(S.loss_mean, true)}.`
+  : `Sessions grouped by the highest profit they reached. ${pct(S.ever_up[Object.keys(S.ever_up)[0]])} got at least ${money(+Object.keys(S.ever_up)[0], true)} ahead; the best reached ${money(S.peak_max, true)}.`;
 const pkBox = $('peaks'), pkSvg = pkBox.querySelector('svg'), pkTip = pkBox.querySelector('.tip');
 function drawPeaks() {
   const W = pkBox.clientWidth, H = pkBox.clientHeight;
@@ -324,16 +366,16 @@ function drawPeaks() {
   B.forEach((b, i) => {
     const cx = m.l + band * (i + .5), x = cx - bw / 2, y = Y(b.n), r = Math.min(4, base - y);
     s += `<rect class="bh" data-i="${i}" tabindex="0" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${base - m.t}"/>`;
-    s += b.n ? `<path class="bar" d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z"/>` : '<path class="bar"/>';
-    if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) s += `<text class="ax" x="${m.l + band * i}" y="${H - m.b + 20}" text-anchor="${i ? 'middle' : 'start'}">${b.hi == null ? axMoney(b.lo, true) + '+' : axMoney(b.lo, b.lo > 0)}</text>`;
-    if (b.n === top) s += `<text class="lab" x="${cx}" y="${y - 8}" text-anchor="middle">${num(b.n)}</text>`;
+    s += b.n ? `<path class="bar${FINAL && b.lo < 0 ? ' neg' : ''}" d="M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z"/>` : '<path class="bar"/>';
+    if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) s += `<text class="ax" x="${m.l + band * i}" y="${H - m.b + 20}" text-anchor="${i ? 'middle' : 'start'}">${b.hi == null ? axMoney(b.lo, true) + '+' : axMoney(b.lo, b.lo > 0 || FINAL)}</text>`;
+    if (b.n === top || (FINAL && i === 0 && b.n)) s += `<text class="lab" x="${cx}" y="${y - 8}" text-anchor="middle">${num(b.n)}</text>`;
   });
   pkSvg.innerHTML = s;
   pkTip.hidden = true;
   pkSvg.querySelectorAll('.bh').forEach(h => {
     const show = () => {
       const b = B[+h.dataset.i];
-      tipText(pkTip, plural(b.n, 'session'), b.hi == null ? `peaked above ${money(b.lo, true)}` : `peaked between ${money(b.lo, b.lo > 0)} and ${money(b.hi, true)}`);
+      tipText(pkTip, plural(b.n, 'session'), FINAL ? `ended between ${money(b.lo, true)} and ${money(b.hi, true)}` : b.hi == null ? `peaked above ${money(b.lo, true)}` : `peaked between ${money(b.lo, b.lo > 0)} and ${money(b.hi, true)}`);
       placeTip(pkTip, +h.getAttribute('x') + band / 2, 8, W);
     };
     h.addEventListener('pointerenter', show);
@@ -347,21 +389,25 @@ function drawPeaks() {
 const tbody = document.querySelector('#tail tbody');
 let lossRun = 0, before = null;
 const pill = side => { const p = el('span', 'pill ' + side, side); p.title = NAMES[side]; return p; };
-for (const r of F.tail) {
-  const fatal = F.fatal_from != null && r.hand >= F.fatal_from;
+for (const r of T.tail) {
+  const fatal = T.fatal_from != null && r.hand >= T.fatal_from;
   if (fatal && r.net < 0) lossRun++;
-  if (F.fatal_from != null && r.hand === F.fatal_from - 1) before = r.bankroll;
+  if (T.fatal_from != null && r.hand === T.fatal_from - 1) before = r.bankroll;
   const tr = el('tr', fatal ? 'fatal' : null);
   const res = el('td'); res.append(pill(r.outcome), score(r));
   const bet = el('td'); bet.append(pill(r.side), money(r.bet));
   tr.append(el('td', null, num(r.hand)), res, bet, el('td', null, r.net === 0 ? 'push' : money(r.net, true)), el('td', null, money(r.bankroll)));
   tbody.append(tr);
 }
-$('tailh').textContent = F.busted && lossRun
-  ? `Session ${sessionNo} lost ${before != null ? 'its ' + money(before) : 'everything'} on ${lossRun} losing bets in a row`
-  : `How session ${sessionNo} ended`;
-$('tailc').textContent = `The last ${F.tail.length} hands of the median-length session, which peaked at ${money(F.peak, true)} on hand ${num(F.peak_hand)}.` +
-  (F.fatal_from != null && F.busted ? ' Shaded rows are the final losing run; a tie pushes and does not end it.' : '');
+const tNo = '#' + (T.index + 1);
+$('tailh').textContent = T.is_example_loss ? `Even with the stop, session ${tNo} went broke on hand ${num(T.hands)}`
+  : T.busted && lossRun
+  ? `Session ${tNo} lost ${before != null ? 'its ' + money(before) : 'everything'} on ${lossRun} losing bets in a row`
+  : `How session ${tNo} ended`;
+$('tailc').textContent = (T.is_example_loss
+  ? `One of the ${num(S.busted)} sessions that lost everything before reaching the stop: ${lossRun} losing bets in a row took ${before != null ? money(before) : 'the bankroll'} to zero.`
+  : `The last ${T.tail.length} hands of the median-length session, which peaked at ${money(T.peak, true)} on hand ${num(T.peak_hand)}.`) +
+  (T.fatal_from != null && T.busted ? ' Shaded rows are the final losing run; a tie pushes and does not end it.' : '');
 
 // ---- rules and settings
 $('rules').replaceChildren(...D.strategy.rules.map(r => el('li', null, r)));
@@ -373,15 +419,105 @@ const settings = [
   ['Banker commission', `${+(ST.commission * 100).toFixed(2)}% of Banker wins; Tie bets pay ${ST.tie_pays} to 1`],
   ['Shoe', `${ST.decks} decks, standard third-card rules, reshuffled at the cut card`],
   ["Can't cover the next bet", ST.when_short === 'stop' ? 'stop playing' : 'bet whatever is left'],
-  ['Sessions', `${num(S.sessions)}, each until broke or ${num(ST.max_hands)} hands`],
+  ...(STOP ? [['Stop rule', cap1(D.stop_text)]] : []),
+  ['Sessions', STOP ? `${num(S.sessions)}, each until broke or the stop` : `${num(S.sessions)}, each until broke or ${num(ST.max_hands)} hands`],
   ['Random seed', String(D.seed)],
 ];
 $('settings').replaceChildren(...settings.flatMap(([k, v]) => [el('dt', null, k), el('dd', null, v)]));
 const foot = $('foot');
 if (D.command) { foot.append('Re-run with '); foot.append(el('code', null, D.command)); foot.append('. '); }
 foot.append(`Simulated ${D.generated}. A live table deals about ${D.hands_per_hour} hands an hour.`);
+if (SC) foot.append(` The stop was chosen on seed ${SC.seed} and tested here on seed ${D.seed}, so it was not fitted to these cards.`);
 
-const ro = new ResizeObserver(() => { drawPnl(); drawSurv(); drawPeaks(); });
-[pnlBox, svBox, pkBox].forEach(b => ro.observe(b));
+// ---- stop-point scan: two charts on a log scale of stopping hands
+function logChart(box, o) {
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), G = SC.grid;
+  const l1 = Math.log10(G[G.length - 1]), lp = G.map(n => [Math.log10(n)]);
+  let geo = null, idx = -1;
+  function draw() {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const m = {l: 52, r: 12, t: 26, b: 30};
+    const t0 = ticks(o.lo, o.hi, 4), step = t0[1] - t0[0];
+    const lo = Math.floor(o.lo / step + 1e-9) * step, hi = Math.ceil(o.hi / step - 1e-9) * step;
+    const X = n => m.l + Math.log10(n) / l1 * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let s = '';
+    for (let v = lo; v <= hi + step / 2; v += step) {
+      const r = Math.round(v * 1e6) / 1e6;
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r)}" y2="${Y(r)}" class="${r === 0 || r === lo ? 'zero' : 'g'}"/><text x="${m.l - 8}" y="${Y(r)}" dy=".35em" text-anchor="end" class="ax">${o.fmt(r)}</text>`;
+    }
+    const xt = (W < 420 ? [1, 10, 100, 1000, 10000] : [1, 3, 10, 30, 100, 300, 1000, 3000, 10000]).filter(n => n <= G[G.length - 1]);
+    for (const n of xt) s += `<text x="${X(n)}" y="${H - m.b + 20}" text-anchor="${n === 1 ? 'start' : 'middle'}" class="ax">${n === 1 ? 'Hand 1' : num(n)}</text>`;
+    for (const se of o.series) s += `<path class="${se.cls}" d="M${se.vals.map((v, i) => X(G[i]).toFixed(1) + ',' + Y(v).toFixed(1)).join('L')}"/>`;
+    if (o.mark) {
+      const mx = X(G[o.mark.i]), my = Y(o.mark.v), tw = o.mark.text.length * 7.4;
+      const lx = Math.min(Math.max(mx, m.l + tw / 2), W - m.r - tw / 2);
+      s += `<circle class="dot" cx="${mx}" cy="${my}" r="4.5"/><text class="lab" x="${lx}" y="${my - 12}" text-anchor="middle">${o.mark.text}</text>`;
+    }
+    s += `<line class="xh" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><circle class="dot hov" r="4.5" visibility="hidden"/><rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}"/>`;
+    svg.innerHTML = s;
+    tip.hidden = true;
+    geo = {X, Y, W, m};
+  }
+  function show(i) {
+    if (!geo) return;
+    idx = Math.max(0, Math.min(G.length - 1, i));
+    const x = geo.X(G[idx]), y = geo.Y(o.series[o.series.length - 1].vals[idx]);
+    const xh = svg.querySelector('.xh'), dot = svg.querySelector('.hov');
+    xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y); dot.setAttribute('visibility', 'visible');
+    const [a, ...rest] = o.tip(idx);
+    tipText(tip, a, ...rest);
+    placeTip(tip, x, 8, geo.W);
+  }
+  function hide() {
+    tip.hidden = true;
+    svg.querySelectorAll('.xh,.hov').forEach(e => e.setAttribute('visibility', 'hidden'));
+  }
+  svg.addEventListener('pointermove', e => {
+    if (!geo) return;
+    const r = svg.getBoundingClientRect();
+    show(nearest(lp, (e.clientX - r.left - geo.m.l) / (r.width - geo.m.l - geo.m.r) * l1));
+  });
+  svg.addEventListener('pointerleave', hide);
+  box.addEventListener('blur', hide);
+  box.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { show(idx + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { show(idx < 0 ? 0 : idx - 1); e.preventDefault(); }
+  });
+  return draw;
+}
+const draws = [drawPnl, drawSurv, drawPeaks], boxes = [pnlBox, svBox, pkBox];
+if (SC) {
+  $('scanrow').hidden = false;
+  const G = SC.grid, BEST = SC.best, bi = G.indexOf(BEST.n);
+  const other = BEST.style === 'next-win' ? 'exact' : 'next-win';
+  const phr = (st, n) => st === 'next-win' ? `at the first win after hand ${n}` : `exactly at hand ${n}`;
+  const cw = SC.curves[BEST.style], co = SC.curves[other], last = G.length - 1;
+  $('scanh').textContent = `Stopping at hand ${num(BEST.n)} leaves the most sessions ahead`;
+  $('scanc').textContent = `Share of ${num(SC.sessions)} no-stop sessions (seed ${SC.seed}) that would have ended ahead at each stopping hand. Hands ${num(SC.plateau[0])} to ${num(SC.plateau[1])} are all within a point of the best.`;
+  $('kwin1').textContent = `Walk away ${phr(BEST.style, 'N')}`;
+  $('kwin2').textContent = `Walk away ${phr(other, 'N')}`;
+  $('kavg').textContent = `Walk away ${phr(BEST.style, 'N')}`;
+  $('avgh').textContent = cw.avg[last] < cw.avg[bi] ? 'The longer you play, the more the average session loses' : 'Average result by stopping hand';
+  $('avgc').textContent = `Average profit or loss per session, wins and busts together. Stopping at hand ${num(BEST.n)} averages ${money(BEST.avg, true)}; at hand ${num(G[last])}, ${money(cw.avg[last], true)}.`;
+  const winDraw = logChart($('scanwin'), {
+    series: [{vals: co.ahead_pct, cls: 'ln2'}, {vals: cw.ahead_pct, cls: 'ln'}],
+    lo: Math.min(...cw.ahead_pct, ...co.ahead_pct), hi: 100, fmt: v => v + '%',
+    mark: {i: bi, v: BEST.ahead_pct, text: `Best: hand ${num(BEST.n)}, ${pct(BEST.ahead_pct)} ahead`},
+    tip: i => [`${pct(cw.ahead_pct[i])} ahead`, `walking away ${phr(BEST.style, num(G[i]))}`, `${pct(co.ahead_pct[i])} walking away ${phr(other, num(G[i]))}`],
+  });
+  const avgDraw = logChart($('scanavg'), {
+    series: [{vals: cw.avg, cls: 'ln'}],
+    lo: Math.min(...cw.avg), hi: Math.max(0, ...cw.avg), fmt: v => axMoney(v, true),
+    mark: {i: bi, v: BEST.avg, text: `${money(BEST.avg, true)} at hand ${num(BEST.n)}`},
+    tip: i => [`${money(cw.avg[i], true)} per session`, `walking away ${phr(BEST.style, num(G[i]))}`, `${pct(cw.broke_pct[i])} went broke first`],
+  });
+  draws.push(winDraw, avgDraw);
+  boxes.push($('scanwin'), $('scanavg'));
+}
+
+const ro = new ResizeObserver(() => draws.forEach(d => d()));
+boxes.forEach(b => ro.observe(b));
 }
 </script>

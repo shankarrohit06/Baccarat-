@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from baccarat import simulate
@@ -80,3 +82,35 @@ def test_study_is_reproducible_and_reports(tmp_path):
     assert a.featured.hands == next(r.hands for r in a.sessions if r.index == a.featured.index)
     html = write_html(build_payload(a, "test"), tmp_path / "r.html").read_text()
     assert "/*__DATA__*/" not in html and "__TITLE__" not in html
+
+
+def test_exact_stop(monkeypatch):
+    scripted(monkeypatch, [BANKER, PLAYER, PLAYER, BANKER, PLAYER])
+    s = run_session(make_alt(), Settings(stop_after=3, stop_style="exact"), "t")
+    assert (s.hands, s.end_reason) == (3, "stopped")
+    assert s.final == 1000 - 5 - 5 - 10
+
+
+def test_next_win_stop_finishes_the_progression(monkeypatch):
+    # stop after hand 2, but hands 2 and 3 are losses, so keep going until the win on hand 4
+    scripted(monkeypatch, [BANKER, PLAYER, PLAYER, BANKER, PLAYER])
+    s = run_session(make_alt(), Settings(stop_after=2, stop_style="next-win"), "t")
+    assert (s.hands, s.end_reason) == (4, "stopped")
+    assert s.final == pytest.approx(1000 - 5 - 5 - 10 + 19)
+
+
+def test_scan_matches_a_real_run_with_the_stop():
+    """The scan replays stops on recorded paths; a real run with that stop must agree exactly."""
+    from baccarat.simulate import summarize
+    from baccarat.stops import scan
+    cls, settings = get("alt-martingale"), Settings(max_hands=3000)
+    res = scan(cls, {}, settings, sessions=60, seed=9, grid=list(range(1, 81)))
+    for style in ("next-win", "exact"):
+        for n in (1, 7, 26, 80):
+            stopped = dataclasses.replace(settings, stop_after=n, stop_style=style)
+            st = summarize(run_study(cls, {}, stopped, sessions=60, seed=9, sample_paths=0))
+            g = res["grid"].index(n)
+            assert res["curves"][style]["ahead_pct"][g] == pytest.approx(st["ahead_pct"])
+            assert res["curves"][style]["broke_pct"][g] == pytest.approx(st["busted_pct"])
+            assert res["curves"][style]["avg"][g] == pytest.approx(st["final_mean"])
+    assert res["best"]["ahead_pct"] == max(max(c["ahead_pct"]) for c in res["curves"].values())

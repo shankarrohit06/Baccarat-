@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .game import SIDE_NAMES
-from .simulate import END_REASONS, Study, _pct, summarize
+from .simulate import END_REASONS, Session, Study, _pct, summarize
+from .stops import style_text
 
 TEMPLATE = Path(__file__).with_name("report_template.html")
 HANDS_PER_HOUR = 70   # about what a live baccarat table deals
@@ -59,9 +60,21 @@ def _ceil_nice(v: float, parts: int = 5) -> float:
     return max(step, math.ceil(v / step) * step)
 
 
+def stop_text(s) -> str:
+    return style_text(s.stop_style, s.stop_after) if s.stop_after else ""
+
+
 def headline(study: Study, stats: dict) -> str:
-    n, start = stats["sessions"], study.settings.bankroll
+    n, s = stats["sessions"], study.settings
+    start = s.bankroll
     broke = stats["busted_pct"]
+    if s.stop_after:
+        how = (f"Stopping at the first win after hand {s.stop_after:,}" if s.stop_style == "next-win"
+               else f"Stopping right after hand {s.stop_after:,}")
+        lead = f"{how} sent {stats['ahead_pct']:.1f}% of sessions home ahead"
+        if stats["final_mean"] < 0:
+            return f"{lead}, but the average session still lost {money(-stats['final_mean'])}"
+        return f"{lead}, and the average session made {money(stats['final_mean'])}"
     lead = (f"Every one of {n:,} bankrolls went broke" if stats["busted"] == n
             else f"{broke:.1f}% of {money(start)} bankrolls went broke")
     if broke < 50:
@@ -75,7 +88,48 @@ def headline(study: Study, stats: dict) -> str:
     return f"{lead}; the median one lasted {stats['hands_median']:,.0f} hands"
 
 
-def build_payload(study: Study, command: str = "") -> dict:
+def _ending(sess: Session, start: float) -> dict:
+    """The last hands of a session, marking the losing run that ended it."""
+    log = sess.log or []
+    k = len(log)
+    while k > 0 and log[k - 1]["net"] <= 0:      # ties don't break a losing run
+        k -= 1
+    fatal_from = log[k]["hand"] if k < len(log) and sess.busted else None
+    return {"index": sess.index, "hands": sess.hands, "end_reason": sess.end_reason, "busted": sess.busted,
+            "peak": round(sess.peak - start, 2), "peak_hand": sess.peak_hand,
+            "final": round(sess.final - start, 2), "fatal_from": fatal_from,
+            "tail": log[max(0, min(k - 3, len(log) - 12)):][-16:]}
+
+
+def _bins(values: list[float], lo: float, hi: float, parts: int = 14, overflow: bool = False) -> list[dict]:
+    width = _nice(max(hi - lo, 1) / parts)
+    first = math.floor(lo / width) * width
+    count = max(1, math.ceil((hi - first) / width))
+    bins = [{"lo": first + width * i, "hi": first + width * (i + 1), "n": 0} for i in range(count)]
+    for v in values:
+        i = int((v - first) // width)
+        if i >= count:
+            if overflow:
+                continue
+            i = count - 1
+        bins[max(i, 0)]["n"] += 1
+    if overflow:
+        top = first + width * count
+        bins.append({"lo": top, "hi": None, "n": sum(v >= top for v in values)})
+    return bins
+
+
+def _round(x):
+    if isinstance(x, float):
+        return round(x, 2)
+    if isinstance(x, list):
+        return [_round(v) for v in x]
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    return x
+
+
+def build_payload(study: Study, command: str = "", scan: dict | None = None) -> dict:
     stats = summarize(study)
     s, start, f = study.settings, study.settings.bankroll, study.featured
     cls = study.strategy_cls
@@ -92,13 +146,6 @@ def build_payload(study: Study, command: str = "") -> dict:
     else:
         pts = _thin([[0, 0]] + [[r["hand"], round(r["bankroll"] - start, 2)] for r in log], 2500)
 
-    # The run of losses that finished the featured session (ties don't break it).
-    k = len(log)
-    while k > 0 and log[k - 1]["net"] <= 0:
-        k -= 1
-    fatal_from = log[k]["hand"] if k < len(log) and f.busted else None
-    tail = log[max(0, min(k - 3, len(log) - 12)):][-16:]
-
     # Chart windows: keep the featured session and most samples in frame.
     sample_hands = [r.hands for r in study.samples] or [f.hands]
     sample_peaks = [r.peak - start for r in study.samples] or [0]
@@ -107,41 +154,45 @@ def build_payload(study: Study, command: str = "") -> dict:
     samples = [_thin([[i, round(v - start, 2)] for i, v in enumerate(r.path)], 400)
                for r in study.samples if r.index != f.index]
 
-    hands = sorted(r.hands for r in study.sessions)
-    sx = _ceil_nice(_pct(hands, 0.9))
-    survival, j, n = [], 0, len(hands)
+    # Share of sessions not yet broke after h hands.
+    n = len(study.sessions)
+    sx = _ceil_nice(_pct([r.hands for r in study.sessions], 0.9))
+    broke_at = sorted(r.hands for r in study.sessions if r.busted)
+    survival, j = [], 0
     for i in range(121):
         h = sx * i / 120
-        while j < n and hands[j] <= h:
+        while j < len(broke_at) and broke_at[j] <= h:
             j += 1
         survival.append([round(h, 1), round(100 * (n - j) / n, 2)])
 
-    peaks = [r.peak - start for r in study.sessions]
-    width = _nice(max(_pct(peaks, 0.8), 1) / 12)
-    nbins = math.ceil(_pct(peaks, 0.8) / width) or 1
-    bins = [{"lo": width * i, "hi": width * (i + 1),
-             "n": sum(width * i <= p < width * (i + 1) for p in peaks)} for i in range(nbins)]
-    bins.append({"lo": width * nbins, "hi": None, "n": sum(p >= width * nbins for p in peaks)})
+    if s.stop_after:
+        finals = [r.final - start for r in study.sessions]
+        hist = {"kind": "final", "bins": _bins(finals, min(finals), max(finals))}
+    else:
+        peaks = [r.peak - start for r in study.sessions]
+        hist = {"kind": "peak", "bins": _bins(peaks, 0, _pct(peaks, 0.8), 12, overflow=True)}
 
+    table = study.example_loss if s.stop_after and study.example_loss else f
+    title = f"{cls.title} stopping point" if s.stop_after else f"{cls.title} simulation"
     return {
-        "title": f"{cls.title} simulation",
+        "title": title,
         "headline": headline(study, stats),
         "strategy": {"key": cls.key, "title": cls.title, "rules": cls.rules, "params": params},
         "settings": vars(s),
+        "stop_text": stop_text(s),
         "seed": study.seed,
         "command": command,
         "hands_per_hour": HANDS_PER_HOUR,
         "stats": stats,
         "end_reasons": {k: {"n": v, "label": END_REASONS.get(k, k)}
                         for k, v in stats["end_reasons"].items()},
-        "featured": {"index": f.index, "hands": f.hands, "end_reason": f.end_reason,
-                     "busted": f.busted, "peak": round(f.peak - start, 2), "peak_hand": f.peak_hand,
-                     "final": round(f.final - start, 2), "detail": detail, "points": pts,
-                     "fatal_from": fatal_from, "tail": tail},
+        "featured": {**_ending(f, start), "detail": detail, "points": pts},
+        "table": {**_ending(table, start), "is_example_loss": table is not f},
         "samples": samples,
         "view": {"xmax": xmax, "ymax": ymax},
         "survival": survival,
-        "peak_bins": bins,
+        "hist": hist,
+        "scan": _round(scan) if scan else None,
         "side_names": SIDE_NAMES,
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     }
@@ -169,27 +220,61 @@ def text_summary(study: Study, payload: dict) -> str:
         f"Table           {money(start)} bankroll, {money(s.table_min)} min, "
         f"{'no max' if not s.table_max else money(s.table_max) + ' max'}, "
         f"{s.decks} decks, {s.commission:.0%} Banker commission, when short: {s.when_short}",
+    ]
+    if s.stop_after:
+        lines.append(f"Stop rule       {payload['stop_text']}")
+    lines += [
         f"Sessions        {st['sessions']:,} (seed {study.seed})",
         "",
+        f"Ended ahead     {st['ahead']:,} ({st['ahead_pct']:.1f}%)   typical win {money(st['win_median'], True)}, "
+        f"typical loss {money(st['loss_median'], True)}",
         f"Went broke      {st['busted']:,} ({st['busted_pct']:.1f}%)   "
         + ", ".join(f"{v['n']} {v['label']}" for v in payload["end_reasons"].values()),
         f"Hands played    median {st['hands_median']:,.0f} (~{hrs:.1f} h at a live table), "
         f"middle 80% {st['hands_p10']:,.0f}-{st['hands_p90']:,.0f}, longest {st['hands_max']:,}",
         f"Peak profit     median {money(st['peak_median'], True)}, top 10% above "
         f"{money(st['peak_p90'], True)}, best {money(st['peak_max'], True)}",
-        "Ever up         " + ", ".join(f"{money(float(t), True)}: {p:.0f}%" for t, p in st["ever_up"].items()),
         f"Final result    median {money(st['final_median'], True)}, mean {money(st['final_mean'], True)}",
         f"Money wagered   {money(st['wagered_mean'])} per session on average; "
         f"house kept {st['edge_pct']:.2f}% of it",
         f"Biggest bet     {money(st['biggest_bet'])}   longest losing streak {st['longest_losing_streak']}",
         "",
-        f"Median session (#{f.index + 1}): {f.hands:,} hands, peaked at {money(f.peak - start, True)} "
-        f"on hand {f.peak_hand:,}, ended {money(f.final - start, True)} ({END_REASONS[f.end_reason]}).",
+    ]
+    t = payload["table"]
+    what = "A session that still went broke" if t["is_example_loss"] else "Median session"
+    lines += [
+        f"{what} (#{t['index'] + 1}): {t['hands']:,} hands, peaked at {money(t['peak'], True)} "
+        f"on hand {t['peak_hand']:,}, ended {money(t['final'], True)} ({END_REASONS[t['end_reason']]}).",
         "Its last hands:",
         f"  {'hand':>6}  {'result':<12} {'bet':<18} {'won/lost':>10} {'bankroll':>10}",
     ]
-    for r in payload["featured"]["tail"]:
+    for r in t["tail"]:
         res = f"{SIDE_NAMES[r['outcome']]} {score(r)}"
         bet = f"{money(r['bet'])} on {SIDE_NAMES[r['side']]}"
         lines.append(f"  {r['hand']:>6}  {res:<12} {bet:<18} {money(r['net'], True):>10} {money(r['bankroll']):>10}")
+    return "\n".join(lines)
+
+
+def scan_summary(scan: dict) -> str:
+    ns, b = scan["no_stop"], scan["best"]
+    grid, cur = scan["grid"], scan["curves"]
+    lines = [
+        f"Stop-point scan: {scan['sessions']:,} sessions (seed {scan['seed']}), each played to the end with no stop.",
+        "",
+        f"With no stop:   {ns['busted_pct']:.1f}% went broke. Hands before going broke: "
+        f"median {ns['busted_hands_median']:,.0f}, average {ns['busted_hands_mean']:,.0f}, "
+        f"middle 80% {ns['busted_hands_p10']:,.0f}-{ns['busted_hands_p90']:,.0f}.",
+        f"Best stop:      {style_text(b['style'], b['n'])} -> {b['ahead_pct']:.1f}% of sessions end ahead, "
+        f"{b['broke_pct']:.1f}% go broke, average result {money(b['avg'], True)} over ~{b['hands']:.0f} hands.",
+        f"                Any stop from hand {scan['plateau'][0]:,} to {scan['plateau'][1]:,} is within "
+        f"1 point of that.",
+        "",
+        f"  {'stop at hand':>12}  {'ahead (next win)':>16}  {'ahead (exact)':>13}  {'avg result':>10}  {'broke':>6}",
+    ]
+    for n in (1, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 300, 500, 750, 1000):
+        if n in grid:
+            g = grid.index(n)
+            nw, ex = cur["next-win"], cur["exact"]
+            lines.append(f"  {n:>12,}  {nw['ahead_pct'][g]:>15.1f}%  {ex['ahead_pct'][g]:>12.1f}%  "
+                         f"{money(cur[b['style']]['avg'][g], True):>10}  {cur[b['style']]['broke_pct'][g]:>5.1f}%")
     return "\n".join(lines)

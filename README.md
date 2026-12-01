@@ -33,6 +33,20 @@ survive, how high they got before going broke, and the hands that ended it.
 | `--max-hands` | 100000 | a session that survives this long is stopped |
 | `--seed` | 1 | same seed, same results |
 | `-p key=value` | | strategy settings, e.g. `-p base_bet=10` |
+| `--stop-after N` | none | walk away once N hands have been played |
+| `--stop-style` | next-win | with `--stop-after`: `next-win` walks away at the first win from hand N on (never mid-progression), `exact` right at hand N |
+
+## Finding where to stop
+
+```bash
+python -m baccarat find-stop alt-martingale          # 5,000 sessions by default
+```
+
+Plays every session to the end with no stop, then replays each candidate stop (hand 1 to
+1,000, both stop styles) on those same cards and picks the one that sends the most
+sessions home ahead. It then re-runs that stop on fresh shoes (seed + 1) so the result
+isn't fitted to the cards it was chosen on, and writes `reports/<strategy>-stop.html`
+with the win-rate and average-result curves.
 
 ## Strategies
 

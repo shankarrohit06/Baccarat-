@@ -17,5 +17,9 @@ The user describes a betting strategy in plain words; we code it, simulate it an
 5. Publish `reports/<key>.html` with the Artifact tool so the user can see the charts, and report
    the headline numbers.
 
-Table rules (min/max, commission, decks, when-short policy) are CLI options, not strategy code.
+When the user asks how long a strategy lasts or where to stop, run
+`python -m baccarat find-stop <key>` and publish `reports/<key>-stop.html`. Always report the average
+result per session next to the win rate: a high win rate with a negative average is the usual story.
+
+Table rules (min/max, commission, decks, when-short policy, stop rule) are CLI options, not strategy code.
 `reports/` is generated output and is gitignored.

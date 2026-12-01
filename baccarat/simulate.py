@@ -21,6 +21,8 @@ class Settings:
     decks: int = 8
     max_hands: int = 100_000         # a session that survives this long is stopped
     when_short: str = "all-in"       # can't cover the next bet: "all-in" bets what's left, "stop" quits
+    stop_after: int | None = None    # walk away once this many hands have been played...
+    stop_style: str = "next-win"     # ..."exact": right at that hand; "next-win": at the first win from then on
 
 
 @dataclass
@@ -49,8 +51,16 @@ END_REASONS = {
     "broke": "ran out of money",
     "short": "couldn't cover the next bet",
     "walked": "strategy walked away",
+    "stopped": "walked away at the stop",
     "max_hands": "still alive at the hand limit",
 }
+
+
+def stop_now(settings: Settings, hands_played: int, last_won: bool) -> bool:
+    """The walk-away rule. stops.scan() replays the same rule, so keep the two in step."""
+    if not settings.stop_after or hands_played < settings.stop_after:
+        return False
+    return settings.stop_style == "exact" or last_won
 
 
 def payout(bet: Bet, outcome: str, s: Settings) -> float:
@@ -73,11 +83,14 @@ def run_session(make_strategy: Callable[[], Strategy], settings: Settings, seed,
     out = Session(index=index, peak=settings.bankroll)
     path = [settings.bankroll] if record_path or record_log else None
     log = [] if record_log else None
-    bal, streak = settings.bankroll, 0
+    bal, streak, last_won = settings.bankroll, 0, False
 
     while table.hand_no < settings.max_hands:
         if bal < settings.table_min - 1e-9:
             out.end_reason = "broke"
+            break
+        if stop_now(settings, table.hand_no, last_won):
+            out.end_reason = "stopped"
             break
         bet = strat.next_bet(table)
         if bet is None:
@@ -102,6 +115,7 @@ def run_session(make_strategy: Callable[[], Strategy], settings: Settings, seed,
         table.history.append(hand.outcome)
         strat.on_result(placed, result, hand, table)
 
+        last_won = result == WIN
         out.wagered += amount
         out.biggest_bet = max(out.biggest_bet, amount)
         if result == WIN:
@@ -138,6 +152,7 @@ class Study:
     sessions: list[Session]
     featured: Session          # the median-length session, replayed with a full hand log
     samples: list[Session]     # a handful of sessions with their bankroll paths
+    example_loss: Session | None = None   # with a stop rule: a session that still went broke, with its log
 
 
 def _session_seed(seed: int, i: int) -> str:
@@ -163,7 +178,16 @@ def run_study(strategy_cls: type[Strategy], params: dict | None = None,
     featured = run_session(make, settings, _session_seed(seed, pick.index), pick.index,
                            record_log=True)
     samples = [r for r in results if r.path is not None]
-    return Study(strategy_cls, params, settings, seed, results, featured, samples)
+    example_loss = None
+    if settings.stop_after:
+        broke = [r for r in results if r.busted]
+        if broke:
+            # the busted session whose length is closest to the typical bust
+            mid = statistics.median_low([r.hands for r in broke])
+            pick = min(broke, key=lambda r: (abs(r.hands - mid), r.index))
+            example_loss = run_session(make, settings, _session_seed(seed, pick.index), pick.index,
+                                       record_log=True)
+    return Study(strategy_cls, params, settings, seed, results, featured, samples, example_loss)
 
 
 def _pct(values: list[float], q: float) -> float:
@@ -187,7 +211,19 @@ def summarize(study: Study) -> dict:
     reasons = {}
     for r in rs:
         reasons[r.end_reason] = reasons.get(r.end_reason, 0) + 1
+    wins = [f for f in finals if f > 0]
+    losses = [f for f in finals if f < 0]
+    busted_hands = [r.hands for r in rs if r.busted]
     return {
+        "ahead": len(wins),
+        "ahead_pct": 100 * len(wins) / len(rs),
+        "behind_pct": 100 * len(losses) / len(rs),
+        "win_median": statistics.median(wins) if wins else 0.0,
+        "win_mean": statistics.fmean(wins) if wins else 0.0,
+        "loss_median": statistics.median(losses) if losses else 0.0,
+        "loss_mean": statistics.fmean(losses) if losses else 0.0,
+        "busted_hands_median": statistics.median(busted_hands) if busted_hands else None,
+        "busted_hands_mean": statistics.fmean(busted_hands) if busted_hands else None,
         "sessions": len(rs),
         "busted": busted,
         "busted_pct": 100 * busted / len(rs),
