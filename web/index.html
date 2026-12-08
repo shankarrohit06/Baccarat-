@@ -284,18 +284,32 @@
     <button class="iconbtn" id="roadsClose" type="button" aria-label="Close scoreboard"><svg><use href="#icClear"/></svg></button>
   </div>
   <div class="rbody">
-    <div class="rstats" id="rStats"></div>
-    <div class="ask" id="rAsk"></div>
-    <div class="rgrid">
-      <section class="road"><h4>Bead plate</h4><p>Every hand in order, six to a column. Corner dots mark pairs.</p><div class="board" id="bBead"></div></section>
-      <section class="road"><h4>Big road</h4><p>One column per streak, turning right along the bottom. A green slash is a tie.</p><div class="board" id="bBig"></div></section>
+    <div class="sboard" id="sBoard">
+      <div class="sbx sb-bead" id="bBead" role="img" aria-label="Bead plate" title="Bead plate"></div>
+      <div class="sb-right">
+        <div class="sbx" id="bBig" role="img" aria-label="Big road" title="Big road"></div>
+        <div class="sbx sb-sep" id="bEye" role="img" aria-label="Big eye boy" title="Big eye boy"></div>
+        <div class="sb-pair sb-sep" id="sbPair">
+          <div class="sbx" id="bSmall" role="img" aria-label="Small road" title="Small road"></div>
+          <div class="sbx sb-vsep" id="bRoach" role="img" aria-label="Cockroach pig" title="Cockroach pig"></div>
+        </div>
+      </div>
     </div>
-    <section class="road"><h4>Big eye boy</h4><p>Red when the big road repeats the pattern of the column before; blue when it breaks it.</p><div class="board" id="bEye"></div></section>
-    <div class="rgrid even">
-      <section class="road"><h4>Small road</h4><p>The same check against two columns back.</p><div class="board" id="bSmall"></div></section>
-      <section class="road"><h4>Cockroach pig</h4><p>Three columns back, drawn as slashes.</p><div class="board" id="bRoach"></div></section>
+    <p class="sbkey" id="sbKey"></p>
+    <div class="sbfoot">
+      <div class="sbcount" id="rStats"></div>
+      <div class="sbask" id="rAsk"></div>
     </div>
-    <section class="road"><h4>In a row</h4><p>The latest results, oldest on the left.</p><div class="board" id="bRow"></div></section>
+    <section class="road"><h4>Last results</h4><div class="board" id="bRow"></div></section>
+    <details class="sbhelp">
+      <summary>How to read the roads</summary>
+      <dl>
+        <div><dt>Bead plate</dt><dd>Every hand in order, six to a column, top to bottom. Red B is Banker, blue P is Player, green T is a tie. A red dot top left is a Banker pair; a blue dot bottom right is a Player pair.</dd></div>
+        <div><dt>Big road</dt><dd>Hollow circles. A new column starts each time the winner changes. Ties don't take a cell: a green slash goes through the last circle, with a number if there was more than one. A run longer than six turns right along the bottom (the dragon tail).</dd></div>
+        <div><dt>Big eye boy, small road, cockroach pig</dt><dd>Built from the big road, comparing it with the column one, two or three to the left. Red means the big road repeats that column's pattern, blue means it breaks it; the colours don't mean Banker or Player. When a new column starts, it is red if the two columns before it (one apart for big eye boy, two for small road, three for cockroach pig) are the same length. Going down a column, it is blue only when the compared column ended exactly one row higher. The big eye boy starts with the second hand of the big road's second column (or the first of the third), the small road one column later and the cockroach pig two columns later. Drawn as hollow circles, solid dots and slashes.</dd></div>
+        <div><dt>Banker Ask, Player Ask</dt><dd>Tap one to see, blinking, what each road would add if that side won the next hand.</dd></div>
+      </dl>
+    </details>
     <p class="note">The boards only record the past. Each hand comes from the same shuffled shoe, so no pattern changes the odds or the house edge on the next bet.</p>
   </div>
 </dialog>

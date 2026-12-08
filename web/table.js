@@ -147,56 +147,102 @@
   // ---------------------------------------------------------------- scoreboards
   const RC = { B: '#d23b2e', P: '#2a62d6', T: '#1f9e5a', R: '#d23b2e', U: '#2a62d6' };
 
+  /* A board shows whole cells from its left edge, with the newest mark always in view and one
+     empty column after it, the way the casino screens do. `need` = columns that must be visible. */
   function grid(cols, rows, cell, major) {
     let g = '';
-    for (let i = 0; i <= cols; i++) g += `<line x1="${i * cell}" x2="${i * cell}" y1="0" y2="${rows * cell}" class="${major && i % major ? 'gm' : 'gl'}"/>`;
-    for (let j = 0; j <= rows; j++) g += `<line y1="${j * cell}" y2="${j * cell}" x1="0" x2="${cols * cell}" class="${major && j % major ? 'gm' : 'gl'}"/>`;
+    for (let i = 0; i <= cols; i++) g += `<line x1="${i * cell + 0.5}" x2="${i * cell + 0.5}" y1="0" y2="${rows * cell}" class="${major && i % major ? 'gm' : 'gl'}"/>`;
+    for (let j = 0; j < rows; j++) g += `<line y1="${j * cell + 0.5}" y2="${j * cell + 0.5}" x1="0" x2="${cols * cell}" class="${major && j % major ? 'gm' : 'gl'}"/>`;
     return g;
   }
-  function board(el, lastX, cell, rows, inner, major) {
-    const fit = Math.floor((el.clientWidth || 300) / cell);
-    const cols = Math.max(fit, lastX + 3);
-    el.innerHTML = `<svg width="${cols * cell}" height="${rows * cell + 1}" viewBox="0 -0.5 ${cols * cell} ${rows * cell + 1}">${grid(cols, rows, cell, major)}${inner}</svg>`;
-    el.scrollLeft = el.scrollWidth;
+  function board(el, need, cell, rows, inner, opt = {}) {
+    const visible = Math.max(1, Math.floor((el.clientWidth || 300) / cell + 1e-6));
+    let start = Math.max(0, need - visible);
+    if (opt.even && start % 2) start++;           // keep the 2 x 2 blocks under the big road's cells
+    const cols = start + visible + 1;
+    el.style.height = rows * cell + 'px';
+    el.innerHTML = `<svg width="${cols * cell}" height="${rows * cell}" viewBox="0 0 ${cols * cell} ${rows * cell}">${grid(cols, rows, cell, opt.major)}${inner}</svg>`;
+    el.scrollLeft = start * cell;
   }
-  const pairDots = (e, cx, cy, r) => (e.bp ? `<circle cx="${cx - r * 0.72}" cy="${cy - r * 0.72}" r="${r * 0.3}" fill="${RC.B}" stroke="#fff" stroke-width="1"/>` : '')
-    + (e.pp ? `<circle cx="${cx + r * 0.72}" cy="${cy + r * 0.72}" r="${r * 0.3}" fill="${RC.P}" stroke="#fff" stroke-width="1"/>` : '');
+  // banker pair: red dot top left; player pair: blue dot bottom right
+  const pairDots = (e, cx, cy, r) => (e.bp ? `<circle cx="${cx - r * 0.72}" cy="${cy - r * 0.72}" r="${Math.max(2, r * 0.28)}" fill="${RC.B}" stroke="#fff" stroke-width="1"/>` : '')
+    + (e.pp ? `<circle cx="${cx + r * 0.72}" cy="${cy + r * 0.72}" r="${Math.max(2, r * 0.28)}" fill="${RC.P}" stroke="#fff" stroke-width="1"/>` : '');
+  const blink = on => (on ? ' class="blink"' : '');
 
-  function drawBead(el, entries, cell) {
+  function drawBead(el, entries, cell, flash) {
     const items = Roads.bead(entries);
     let s = '';
-    for (const e of items) {
+    items.forEach((e, i) => {
       const cx = (e.x + 0.5) * cell, cy = (e.y + 0.5) * cell, r = cell * 0.42;
-      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${RC[e.o]}"/><text x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" class="bt" font-size="${cell * 0.46}">${e.o}</text>${pairDots(e, cx, cy, r)}`;
-    }
-    board(el, items.length ? items[items.length - 1].x : 0, cell, 6, s);
+      s += `<g${blink(flash && i === items.length - 1)}><circle cx="${cx}" cy="${cy}" r="${r}" fill="${RC[e.o]}"/><text x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" class="bt" font-size="${cell * 0.46}">${e.o}</text>${pairDots(e, cx, cy, r)}</g>`;
+    });
+    const last = items[items.length - 1];
+    board(el, last ? last.x + (last.y === Roads.ROWS - 1 ? 2 : 1) : 1, cell, Roads.ROWS, s);
   }
-  function drawBig(el, entries, cell) {
+  function drawBig(el, entries, cell, flash) {
     const big = Roads.bigRoad(entries);
     let s = '', lastX = 0;
-    if (!big.items.length && big.leadTies) s += `<line x1="${cell * 0.2}" y1="${cell * 0.8}" x2="${cell * 0.8}" y2="${cell * 0.2}" stroke="${RC.T}" stroke-width="2.4" stroke-linecap="round"/>`;
+    if (!big.items.length && big.leadTies) {
+      s += `<line x1="${cell * 0.22}" y1="${cell * 0.78}" x2="${cell * 0.78}" y2="${cell * 0.22}" stroke="${RC.T}" stroke-width="${Math.max(2, cell * 0.09)}" stroke-linecap="round"/>`;
+      if (big.leadTies > 1) s += `<text x="${cell / 2}" y="${cell / 2}" dy=".35em" text-anchor="middle" class="tn" font-size="${cell * 0.42}">${big.leadTies}</text>`;
+    }
     big.items.forEach((e, i) => {
       const cx = (e.x + 0.5) * cell, cy = (e.y + 0.5) * cell, r = cell * 0.36;
       const ties = e.ties + (i === 0 ? big.leadTies : 0);
       lastX = Math.max(lastX, e.x);
-      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RC[e.o]}" stroke-width="${cell * 0.11}"/>`;
-      if (ties) s += `<line x1="${cx - r}" y1="${cy + r}" x2="${cx + r}" y2="${cy - r}" stroke="${RC.T}" stroke-width="2.2" stroke-linecap="round"/>`;
-      if (ties > 1) s += `<text x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" class="tn" font-size="${cell * 0.42}">${ties}</text>`;
-      s += pairDots(e, cx, cy, r);
+      let g = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RC[e.o]}" stroke-width="${cell * 0.11}"/>`;
+      if (ties) g += `<line x1="${cx - r}" y1="${cy + r}" x2="${cx + r}" y2="${cy - r}" stroke="${RC.T}" stroke-width="${Math.max(2, cell * 0.09)}" stroke-linecap="round"/>`;
+      if (ties > 1) g += `<text x="${cx}" y="${cy}" dy=".35em" text-anchor="middle" class="tn" font-size="${cell * 0.42}">${ties}</text>`;
+      s += `<g${blink(flash && i === big.items.length - 1)}>${g}${pairDots(e, cx, cy, r)}</g>`;
     });
-    board(el, lastX, cell, 6, s);
+    board(el, lastX + 2, cell, Roads.ROWS, s);
   }
+  // big eye boy: hollow circles; small road: solid dots; cockroach pig: slashes
   function mark(kind, m, cx, cy, cell) {
     const r = cell * 0.36, c = RC[m];
     if (kind === 1) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${cell * 0.15}"/>`;
     if (kind === 2) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/>`;
     return `<line x1="${cx - r}" y1="${cy + r}" x2="${cx + r}" y2="${cy - r}" stroke="${c}" stroke-width="${cell * 0.2}" stroke-linecap="round"/>`;
   }
-  function drawDerived(el, entries, kind, cell) {
+  function drawDerived(el, entries, kind, cell, flash) {
     const marks = Roads.derived(entries, kind);
-    const s = marks.map(e => mark(kind, e.m, (e.x + 0.5) * cell, (e.y + 0.5) * cell, cell)).join('');
-    board(el, marks.length ? Math.max(...marks.map(e => e.x)) : 0, cell, 6, s, 2);
+    const s = marks.map((e, i) => `<g${blink(flash && i === marks.length - 1)}>${mark(kind, e.m, (e.x + 0.5) * cell, (e.y + 0.5) * cell, cell)}</g>`).join('');
+    board(el, marks.length ? Math.max(...marks.map(e => e.x)) + 2 : 1, cell, Roads.ROWS, s, { major: 2, even: true });
   }
+
+  /* The full scoreboard as casinos lay it out: bead plate on the left; on the right the big road,
+     the big eye boy under it, then the small road and cockroach pig side by side. The three derived
+     roads use cells exactly half the big road's, so four of them fill one big road cell.
+     `ask` ('B' or 'P') shows, blinking, the marks that side would add if it won the next hand. */
+  function drawScoreboard(els, entries, ask) {
+    const W = els.wrap.clientWidth;
+    if (!W) return;
+    const stacked = W < 600, bc = W >= 860 ? 24 : 20, half = bc / 2;
+    els.wrap.classList.toggle('stack', stacked);
+    let beadCell;
+    if (stacked) {
+      beadCell = Math.round(bc * 1.5);
+      els.bead.style.width = '';
+    } else {
+      beadCell = bc * 2;                                    // same height as the right-hand stack
+      const cols = Math.min(8, Math.max(4, Math.round(W * 0.34 / beadCell)));
+      els.bead.style.width = cols * beadCell + 'px';
+    }
+    const rw = els.big.clientWidth || (W - (stacked ? 0 : parseFloat(els.bead.style.width)));
+    els.pair.style.gridTemplateColumns = `${Math.ceil(Math.floor(rw / bc) / 2) * bc}px minmax(0,1fr)`;
+    let list = entries, fresh = { bead: false, big: false, 1: false, 2: false, 3: false };
+    if (ask) {
+      list = entries.concat({ o: ask });
+      fresh = { bead: true, big: true };
+      for (const k of [1, 2, 3]) fresh[k] = Roads.derived(list, k).length > Roads.derived(entries, k).length;
+    }
+    drawBead(els.bead, list, beadCell, fresh.bead);
+    drawBig(els.big, list, bc, fresh.big);
+    drawDerived(els.eye, list, 1, half, fresh[1]);
+    drawDerived(els.small, list, 2, half, fresh[2]);
+    drawDerived(els.roach, list, 3, half, fresh[3]);
+  }
+
   function drawStrip(el, entries, cell) {
     const fit = Math.max(8, Math.floor((el.clientWidth || 300) / cell));
     const last = entries.slice(-fit);
@@ -207,12 +253,19 @@
     });
     el.innerHTML = `<svg width="${fit * cell}" height="${cell}" viewBox="0 0 ${fit * cell} ${cell}">${grid(fit, 1, cell)}${s}</svg>`;
   }
+  // a small bead-style token for the counts row: B, P, T, and pairs (the letter with its corner dot)
+  function token(o, size = 20, pair) {
+    const c = size / 2, r = size * 0.44;
+    const dot = pair === 'bp' ? `<circle cx="${c - r * 0.72}" cy="${c - r * 0.72}" r="${size * 0.13}" fill="${RC.B}" stroke="#fff" stroke-width="1"/>`
+      : pair === 'pp' ? `<circle cx="${c + r * 0.72}" cy="${c + r * 0.72}" r="${size * 0.13}" fill="${RC.P}" stroke="#fff" stroke-width="1"/>` : '';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="${RC[o]}"/><text x="${c}" y="${c}" dy=".35em" text-anchor="middle" fill="#fff" font-weight="700" font-size="${size * 0.5}" font-family="Inter,sans-serif">${o}</text>${dot}</svg>`;
+  }
   const askIcon = (kind, m, size = 18) => (m
     ? `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="${m === 'R' ? 'red' : 'blue'}">${mark(kind, m, size / 2, size / 2, size)}</svg>`
     : `<span class="na" title="Not started yet">–</span>`);
 
   window.Table = {
     cardHTML, cardFace, cardBack, chipSVG, chipLabel, RACK, breakdown, betAreaSVG, betGeometry,
-    drawBead, drawBig, drawDerived, drawStrip, askIcon, RC,
+    drawBead, drawBig, drawDerived, drawScoreboard, drawStrip, askIcon, token, RC,
   };
 })();

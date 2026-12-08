@@ -20,9 +20,10 @@ Pure Python 3.10+, no dependencies (pytest only for tests).
   Deal. Cards are dealt face down from the shoe and turned over with sound, at Slow, Normal or
   Fast pace. Pick a strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
   If the balance runs out it refills to the starting amount by itself (autoplay stops there) and
-  the profit and loss keeps counting. A Scoreboard button at the bottom left opens every road:
-  bead plate, big road, big eye boy, small road, cockroach pig and an in-a-row strip, with
-  "if Banker / Player wins next" hints. Full screen keeps the table plus a rail with the
+  the profit and loss keeps counting. A Scoreboard button at the bottom left opens the casino scoreboard, laid out like the
+  screens beside a real table: bead plate on the left; big road, big eye boy, small road and
+  cockroach pig on the right (the derived roads at half the big road's cell size), the counts, and
+  Banker Ask / Player Ask buttons that blink what each road would add. Full screen keeps the table plus a rail with the
   balance, P&L, the bets on the table and the previous hands.
 - **Simulate**: pick a strategy, bankroll, bet size, table limits, walk-away rules and up to
   100,000 sessions (defaults: $1,000 bankroll, $1 bets, $1 table minimum, up to 1,000 hands per
@@ -38,7 +39,8 @@ Web Audio, no audio files), `common.js` (shared helpers), `sim.js` (Simulate tab
 `web/engine.js` is a JavaScript port of the game, payouts, walk-away rules and strategies.
 `tests/test_web_engine.py` runs it under Node and checks it plays exactly like the Python code
 (same cards give the same hands, bets and bankroll to the cent). `tests/test_web_roads.py`
-checks the scoreboard roads.
+checks the scoreboard roads against hand-worked examples and an independent reference on
+thousands of random shoes.
 
 Run it locally with `python -m http.server -d web 8000` and open http://localhost:8000.
 

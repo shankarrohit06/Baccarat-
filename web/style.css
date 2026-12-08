@@ -222,26 +222,48 @@ dialog.roads::backdrop{background:rgba(0,0,0,.5)}
 .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 .rhead h2{font:700 22px/1.1 Cinzel,Georgia,serif;color:var(--gold-ink);letter-spacing:.04em}
 .rhead p{margin:4px 0 0}
-.rbody{overflow:auto;padding:14px 18px 18px;display:grid;gap:14px}
-.rstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px}
-.rstat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.rstat .k{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
-.rstat .k i{width:9px;height:9px;border-radius:50%}
-.rstat .v{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.rstat .v small{font-size:12px;font-weight:500;color:var(--dim);margin-left:4px}
-.ask{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.askc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--muted)}
-.askc b{color:var(--ink)}
-.askc .icons{display:flex;gap:10px;align-items:center;background:var(--paper);padding:4px 8px;border-radius:8px}
-.askc .icons span{display:flex;align-items:center;gap:4px;color:#3b3b3b;font-size:11px}
-.askc .na{color:#9a9483;font-weight:700;width:18px;text-align:center}
-.rgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:14px}
-.rgrid.even{grid-template-columns:repeat(2,minmax(0,1fr))}
-.road h4{font-size:14px}
-.road p{margin:0 0 6px;font-size:12px;color:var(--dim)}
+.rbody{overflow:auto;padding:14px 18px 18px;display:grid;grid-auto-rows:max-content;gap:14px}
+/* the casino scoreboard: one paper panel, bead plate left, big road and the derived roads right */
+.sboard{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;background:var(--paper);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #d8d1bd}
+.sboard.stack{grid-template-columns:minmax(0,1fr)}
+.sbx{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.sbx::-webkit-scrollbar{display:none}
+.sbx.drag{cursor:grabbing}
+.sbx svg{display:block}
+.sbx .gl{stroke:#ddd6c3;stroke-width:1}
+.sbx .gm{stroke:#efe9da;stroke-width:1}
+.sbx .bt{fill:#fff;font-family:Inter,sans-serif;font-weight:700}
+.sbx .tn{fill:#1f9e5a;font-family:Inter,sans-serif;font-weight:800}
+.sb-right{min-width:0;box-shadow:inset 2px 0 0 #cbbf9e}
+.sboard.stack .sb-right{box-shadow:inset 0 2px 0 #cbbf9e}
+.sb-sep{box-shadow:inset 0 2px 0 #cbbf9e}
+.sb-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sb-vsep{box-shadow:inset 2px 0 0 #cbbf9e}
+.sbx .blink{animation:blink .6s steps(1,end) 6}
+@media(prefers-reduced-motion:reduce){.sbx .blink{animation:none;opacity:.55}}
+@keyframes blink{50%{opacity:0}}
+.sbkey{margin:-6px 0 0;font-size:12px;color:var(--dim)}
+.sbfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sbcount{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.sbcount span{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.sbcount b{font-weight:700}
+.sbcount .dim{color:var(--dim)}
+.sbask{display:flex;gap:8px}
+.askb{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px 4px 6px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
+.askb:hover{border-color:var(--gold-ink)}
+.askb>span{white-space:nowrap}
+@media(max-width:440px){.askb .long{display:none}.sbask{width:100%}.askb{flex:1;justify-content:space-between}}
+.askb[aria-pressed=true]{border-color:var(--gold-ink);background:rgba(217,183,94,.18)}
+.askb .icons{display:flex;gap:4px;align-items:center;background:var(--paper);padding:3px 5px;border-radius:6px}
+.askb .na{color:#9a9483;font-weight:700;width:14px;text-align:center;font-size:12px}
+.road h4{font-size:14px;margin-bottom:6px}
+.sbhelp{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel)}
+.sbhelp summary{cursor:pointer;font-weight:600}
+.sbhelp dl{margin:10px 0 0;display:grid;gap:10px}
+.sbhelp dt{font-weight:600;font-size:13px}
+.sbhelp dd{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .note{margin:8px 0 0;font-size:13px;color:var(--dim)}
 @media(max-width:720px){
-  .rgrid,.rgrid.even,.ask{grid-template-columns:minmax(0,1fr)}
   dialog.roads{width:100vw;max-width:100vw;border-radius:18px 18px 0 0;max-height:90vh}
   dialog.roads:modal{inset:auto 0 0 0}
   .fab .fablbl{display:none}

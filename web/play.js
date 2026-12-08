@@ -411,7 +411,7 @@
     $('fsBets').innerHTML = SIDES.map(s => `<div class="${s}">${E.SIDE_NAMES[s]}<b>${b[s] ? usdA(b[s]) : '–'}</b></div>`).join('');
   }
   function renderRoads() {
-    const t = R.tally(S.road), narrow = innerWidth < 600;
+    const t = R.tally(S.road);
     T.drawBig($('sideBig'), S.road, 20);
     if (document.body.classList.contains('fs')) T.drawBig($('fsBig'), S.road, 18);
     $('tally').innerHTML = ['B', 'P', 'T'].map(k => `<span><i style="background:var(--${k.toLowerCase()})"></i>${E.SIDE_NAMES[k]} <b class="num">${t[k]}</b></span>`).join('');
@@ -420,27 +420,39 @@
     const last = S.road.slice(-9);
     $('fabMini').innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="background:${last[i] ? T.RC[last[i].o] : '#e4ddcb'}"></i>`).join('');
     $('fabCount').textContent = S.road.length;
-    if ($('roadsDlg').open) renderRoadsDialog(narrow);
+    if ($('roadsDlg').open) renderRoadsDialog();
   }
-  function renderRoadsDialog(narrow = innerWidth < 600) {
+  let askSide = null, askTimer = 0;
+  function renderRoadsDialog() {
     const e = S.road, t = R.tally(e), n = Math.max(1, t.n);
-    const share = k => (t.n ? ` <small>${Math.round(100 * t[k] / n)}%</small>` : '');
+    const share = k => (t.n ? ` <span class="dim">${Math.round(100 * t[k] / n)}%</span>` : '');
     $('roadsSub').textContent = `This shoe: ${hands(t.n)}, ${shoe.remaining} cards left`;
-    const stat = (k, v, color) => `<div class="rstat"><div class="k">${color ? `<i style="background:${color}"></i>` : ''}${k}</div><div class="v">${v}</div></div>`;
-    $('rStats').innerHTML = stat('Banker', t.B + share('B'), T.RC.B) + stat('Player', t.P + share('P'), T.RC.P) + stat('Tie', t.T + share('T'), T.RC.T)
-      + stat('Banker pairs', t.bp) + stat('Player pairs', t.pp) + stat('Naturals', t.nat)
-      + stat('Current streak', t.streakSide ? `${E.SIDE_NAMES[t.streakSide]} ×${t.streak}` : '–');
-    const askRow = side => {
+    const cnt = (icon, v, label) => `<span title="${label}">${icon}<b>${v}</b></span>`;
+    $('rStats').innerHTML = cnt(T.token('B'), t.B, 'Banker wins') + share('B') + cnt(T.token('P'), t.P, 'Player wins') + share('P') + cnt(T.token('T'), t.T, 'Ties') + share('T')
+      + cnt(T.token('B', 20, 'bp'), t.bp, 'Banker pairs') + cnt(T.token('P', 20, 'pp'), t.pp, 'Player pairs')
+      + `<span class="dim">Naturals <b>${t.nat}</b></span>`
+      + `<span class="dim">Streak <b>${t.streakSide ? `${E.SIDE_NAMES[t.streakSide]} ×${t.streak}` : '–'}</b></span>`;
+    const askBtn = side => {
       const a = R.ask(e, side);
-      return `<div class="askc"><span>If <b>${E.SIDE_NAMES[side]}</b> wins next</span><span class="icons"><span>${T.askIcon(1, a.bigEye)}Big eye</span><span>${T.askIcon(2, a.small)}Small</span><span>${T.askIcon(3, a.cockroach)}Roach</span></span></div>`;
+      return `<button type="button" class="askb" data-ask="${side}" aria-pressed="${askSide === side}" title="Show what each road adds if ${E.SIDE_NAMES[side]} wins next">${T.token(side, 24)}<span><span class="long">${E.SIDE_NAMES[side]} </span>Ask</span><span class="icons">${T.askIcon(1, a.bigEye, 14)}${T.askIcon(2, a.small, 14)}${T.askIcon(3, a.cockroach, 14)}</span></button>`;
     };
-    $('rAsk').innerHTML = askRow('B') + askRow('P');
-    T.drawBead($('bBead'), e, narrow ? 24 : 28);
-    T.drawBig($('bBig'), e, narrow ? 20 : 24);
-    T.drawDerived($('bEye'), e, 1, narrow ? 11 : 13);
-    T.drawDerived($('bSmall'), e, 2, narrow ? 11 : 13);
-    T.drawDerived($('bRoach'), e, 3, narrow ? 11 : 13);
-    T.drawStrip($('bRow'), e, narrow ? 22 : 26);
+    $('rAsk').innerHTML = askBtn('B') + askBtn('P');
+    $('sbKey').textContent = $('sBoard').classList.contains('stack')
+      ? 'Top: bead plate. Then the big road, the big eye boy, and the small road beside the cockroach pig.'
+      : 'Left: bead plate. Right: the big road, the big eye boy under it, then the small road beside the cockroach pig.';
+    drawBoards();
+    T.drawStrip($('bRow'), e, innerWidth < 600 ? 22 : 26);
+  }
+  function drawBoards() {
+    T.drawScoreboard({ wrap: $('sBoard'), bead: $('bBead'), big: $('bBig'), eye: $('bEye'), small: $('bSmall'), roach: $('bRoach'), pair: $('sbPair') }, S.road, askSide);
+  }
+  function showAsk(side) {
+    clearTimeout(askTimer);
+    askSide = askSide === side ? null : side;
+    document.querySelectorAll('#rAsk .askb').forEach(b => b.setAttribute('aria-pressed', b.dataset.ask === askSide));
+    drawBoards();
+    SND.click();
+    if (askSide) askTimer = setTimeout(() => { askSide = null; if ($('roadsDlg').open) renderRoadsDialog(); }, 3800);
   }
   function openRoads() {
     const d = $('roadsDlg');
@@ -610,7 +622,16 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-roads]')) openRoads(); });
   $('roadsClose').onclick = () => $('roadsDlg').close();
   $('roadsDlg').addEventListener('click', e => { if (e.target === $('roadsDlg')) $('roadsDlg').close(); });
-  $('roadsDlg').addEventListener('close', () => SND.slide());
+  $('roadsDlg').addEventListener('close', () => { SND.slide(); clearTimeout(askTimer); askSide = null; });
+  $('rAsk').addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) showAsk(b.dataset.ask); });
+  // drag the boards sideways with a mouse to look back through the shoe (touch scrolls natively)
+  document.querySelectorAll('.sbx, .board').forEach(el => {
+    let x0 = 0, s0 = 0, id = null;
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; id = e.pointerId; x0 = e.clientX; s0 = el.scrollLeft; el.setPointerCapture(id); el.classList.add('drag'); });
+    el.addEventListener('pointermove', e => { if (e.pointerId === id) el.scrollLeft = s0 - (e.clientX - x0); });
+    const end = e => { if (e.pointerId === id) { id = null; el.classList.remove('drag'); } };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  });
   document.querySelectorAll('.tabs a').forEach(a => a.addEventListener('click', () => SND.click()));
   document.addEventListener('pointerdown', () => SND.unlock(), { once: true });
   document.addEventListener('keydown', e => {
@@ -645,7 +666,7 @@
     clearTimeout(resizeT);
     resizeT = setTimeout(() => { drawTable(); drawBalance(); renderRoads(); Lab.sim.redraw(); }, 60);
   });
-  ['betArea', 'balFig', 'sideBig', 'histFig', 'pathFig'].forEach(id => ro.observe($(id)));
+  ['betArea', 'balFig', 'sideBig', 'histFig', 'pathFig', 'sBoard'].forEach(id => ro.observe($(id)));
 
   function boot(data) {
     let ok = restore(data);
