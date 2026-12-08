@@ -20,7 +20,8 @@ Pure Python 3.10+, no dependencies (pytest only for tests).
   Deal. Cards are dealt face down from the shoe and turned over with sound, at Slow, Normal or
   Fast pace. Pick a strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
   If the balance runs out it refills to the starting amount by itself (autoplay stops there) and
-  the profit and loss keeps counting. A Scoreboard button at the bottom left opens the casino scoreboard, laid out like the
+  a fresh shoe is shuffled; the profit and loss keeps counting. Start over resets the balance and
+  the shoe, and Reset shoe shuffles a new shoe without touching the balance. A Scoreboard button at the bottom left opens the casino scoreboard, laid out like the
   screens beside a real table: bead plate on the left; big road, big eye boy, small road and
   cockroach pig on the right (the derived roads at half the big road's cell size), the counts, and
   Banker Ask / Player Ask buttons that blink what each road would add. Full screen keeps the table plus a rail with the

@@ -20,7 +20,7 @@
   const S = {
     balance: 100, start: 100, refills: 0, topped: 0,
     hx: [0], hy: [100], refillAt: [],
-    stats: blankStats(), log: [], road: [], lastHand: null,
+    stats: blankStats(), log: [], road: [], lastHand: null, fresh: false,
     pending: zero(), undo: [], lastBets: null,
     chip: 5, custom: null, chipCustom: false,
     auto: { key: 'alt-martingale', base: 1, speed: 'watch', stop: '', down: '', up: '' },
@@ -38,18 +38,23 @@
     if (hx[hx.length - 1] !== S.hx[n - 1] || hy[hy.length - 1] !== S.hy[n - 1]) { hx.push(S.hx[n - 1]); hy.push(S.hy[n - 1]); }
     return {
       v: 2, balance: S.balance, start: S.start, refills: S.refills, topped: S.topped, hx, hy, refillAt: S.refillAt,
-      stats: S.stats, log: S.log.slice(0, 60), road: S.road, lastHand: S.lastHand,
+      stats: S.stats, log: S.log.slice(0, 60), road: S.road, lastHand: S.lastHand, fresh: S.fresh,
       shoe: { cards: Array.from(shoe.cards), pos: shoe.pos },
       lastBets: S.lastBets, chip: S.chip, custom: S.custom, chipCustom: S.chipCustom,
       auto: S.auto, prefs: S.prefs, sim: Lab.sim.readSimForm(true),
     };
   }
   let saveT = 0;
-  function save() { clearTimeout(saveT); saveT = setTimeout(() => store(KEY, snapshot()), 400); }
+  function save() { dirty = true; clearTimeout(saveT); saveT = setTimeout(() => { dirty = false; store(KEY, snapshot()); }, 400); }
+  // a save still waiting on its timer must not be lost when the tab is closed or hidden
+  let dirty = false;
+  const flush = () => { if (dirty) { clearTimeout(saveT); dirty = false; store(KEY, snapshot()); } };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   Lab.save = save;
   function restore(d) {
     if (!d || d.v !== 2 || !Number.isFinite(d.balance)) return false;
-    for (const k of ['balance', 'start', 'refills', 'topped', 'hx', 'hy', 'refillAt', 'log', 'road', 'lastHand', 'lastBets', 'custom', 'chipCustom']) if (d[k] !== undefined) S[k] = d[k];
+    for (const k of ['balance', 'start', 'refills', 'topped', 'hx', 'hy', 'refillAt', 'log', 'road', 'lastHand', 'fresh', 'lastBets', 'custom', 'chipCustom']) if (d[k] !== undefined) S[k] = d[k];
     S.stats = Object.assign(blankStats(), d.stats);
     if (T.RACK.includes(d.chip)) S.chip = d.chip;
     Object.assign(S.auto, d.auto || {});
@@ -182,6 +187,7 @@
     const nat = h.pc.length === 2 && h.bc.length === 2 && (h.pt >= 8 || h.bt >= 8);
     S.road.push({ o: h.outcome, pp, bp, nat });
     S.lastHand = { pc: h.pc, bc: h.bc, pt: h.pt, bt: h.bt, outcome: h.outcome };
+    S.fresh = false;
     S.balance = E.round2(S.balance + net);
     const st = S.stats;
     st.hands++; st.wagered = E.round2(st.wagered + bet); st.net = E.round2(st.net + net);
@@ -198,16 +204,30 @@
     if (S.log.length > 60) S.log.length = 60;
   }
 
-  /* Out of money: put the balance back to the starting amount. P&L keeps counting. */
+  /* A fresh, shuffled 8-deck shoe and an empty scoreboard. With `clearTable` the cards on the felt
+     go too (a reset you asked for); an automatic refill leaves the last hand on show. */
+  function resetShoe(clearTable) {
+    shoe.shuffle();
+    S.road = [];
+    if (!clearTable) return;
+    S.lastHand = null; S.fresh = true;
+    $('cardsP').innerHTML = ''; $('cardsB').innerHTML = '';
+    setTot('P', null); setTot('B', null);
+    setVerdict('New shoe', `Shuffled 8 decks, burned ${shoe.burned} cards`, '', '');
+  }
+
+  /* Out of money: put the balance back to the starting amount and shuffle a new shoe.
+     P&L keeps counting. */
   function refill(quiet) {
     const add = E.round2(S.start - S.balance);
     if (add <= 0) return false;
+    resetShoe(false);
     S.refills++; S.topped = E.round2(S.topped + add); S.balance = S.start;
     S.refillAt.push(S.stats.hands);
     S.hx.push(S.stats.hands); S.hy.push(S.balance);
     S.log.unshift({ refill: true, n: S.stats.hands, add, bal: S.balance });
     if (S.log.length > 60) S.log.length = 60;
-    if (!quiet) { SND.broke(); setTimeout(() => SND.chips(6), 800); }
+    if (!quiet) { SND.broke(); setTimeout(() => SND.chips(6), 800); setTimeout(() => SND.shuffle(), 1500); }
     return true;
   }
   function payoutsFor(bets, outcome) {
@@ -264,7 +284,7 @@
     S.lastBets = bets; S.pending = zero(); S.undo = [];
     busy = false;
     if (S.balance < MIN_CHIP && refill()) {
-      hint(`Out of money. Your balance is back to ${usdA(S.start)} (refill ${S.refills}). Your P&L still counts it.`);
+      hint(`Out of money. Your balance is back to ${usdA(S.start)} (refill ${S.refills}) and the shoe is freshly shuffled. Your P&L still counts it.`);
     } else hint('Add chips for the next hand, or Rebet or Double.');
     renderAll(); save();
   }
@@ -353,11 +373,11 @@
     const text = why === 'you' ? 'You stopped it' : why === 'broke' || why === 'short' ? 'Out of money' : (E.END_REASONS[why] || why);
     let extra = '';
     autoRun = null;
-    if ((why === 'broke' || why === 'short') && refill()) extra = ` Balance refilled to ${usdA(S.start)}.`;
+    if ((why === 'broke' || why === 'short') && refill()) extra = ` Balance refilled to ${usdA(S.start)} and a fresh shoe shuffled.`;
     else if (why !== 'you') (d >= 0 ? SND.win(false) : SND.lose());
     $('aStatus').innerHTML = `<b>${esc(text)}</b> after <b class="num">${hands(r.hands)}</b>: <b class="num ${cls(d)}">${usd(d, 2, true)}</b>. Biggest bet <span class="num">${usdA(r.biggest)}</span>.${extra}`;
     if (why !== 'you') setVerdict(text, `${hands(r.hands)} of ${a.def.title}`, usd(d, 2, true), '', cls(d));
-    hint(extra ? `Out of money: your balance is back to ${usdA(S.start)}.` : 'Autoplay finished. Bet by hand or start it again.');
+    hint(extra ? `Out of money: your balance is back to ${usdA(S.start)} with a fresh shoe.` : 'Autoplay finished. Bet by hand or start it again.');
     setControls(); renderAll(); save();
   }
 
@@ -397,11 +417,11 @@
   }
   function renderLog() {
     const row = l => (l.refill
-      ? `<tr class="refill"><td colspan="5">Out of money: refilled ${usdA(l.add)} back to ${usdA(l.bal)}</td></tr>`
+      ? `<tr class="refill"><td colspan="5">Out of money: refilled ${usdA(l.add)} back to ${usdA(l.bal)}, new shoe</td></tr>`
       : `<tr><td>${int(l.n)}</td><td><span class="dot ${l.o}">${l.o}</span>${l.pt}–${l.bt}</td><td>${usdA(l.bet)} ${esc(l.sides || '')}</td><td class="${cls(l.net)}">${l.net ? usdA(l.net, true) : 'push'}</td><td>${usdA(l.bal)}</td></tr>`);
     $('log').tBodies[0].innerHTML = S.log.slice(0, 12).map(row).join('') || '<tr><td colspan="5" class="empty">No hands yet.</td></tr>';
     const li = l => (l.refill
-      ? `<li class="refill">Refilled ${usdA(l.add)}, balance back to ${usdA(l.bal)}</li>`
+      ? `<li class="refill">Refilled ${usdA(l.add)}, balance back to ${usdA(l.bal)}, new shoe</li>`
       : `<li><span class="r"><span class="n">${int(l.n)}</span></span><span class="r"><span class="dot ${l.o}">${l.o}</span>${E.SIDE_NAMES[l.o]} ${Math.max(l.pt, l.bt)}–${Math.min(l.pt, l.bt)}<span class="dim">&nbsp;· ${usdA(l.bet)} ${esc(l.sides || '')}</span></span><span class="m ${cls(l.net)}">${l.net ? usd(l.net, 2, true) : 'push'}<small>${usd(l.bal)}</small></span></li>`);
     $('fsLog').innerHTML = S.log.slice(0, 40).map(li).join('') || '<li class="empty">No hands yet.</li>';
     $('fsCount').textContent = S.stats.hands ? hands(S.stats.hands) : '';
@@ -599,12 +619,23 @@
     const v = Math.round(amount * 100) / 100;
     if (!(v >= 1)) { hint('Enter a starting balance of at least $1.'); return; }
     Object.assign(S, { balance: v, start: v, refills: 0, topped: 0, hx: [0], hy: [v], refillAt: [], stats: blankStats(), log: [], pending: zero(), undo: [], lastBets: null });
+    resetShoe(true);
     showView({ bets: S.pending });
     $('startBal').value = v;
     $('aStatus').textContent = "Plays the table's shoe with your demo balance.";
-    hint(`New demo balance: ${usd(v)}. Place your bets.`);
-    SND.chips(6); renderAll(); save();
+    hint(`New demo balance: ${usd(v)} and a freshly shuffled shoe. Place your bets.`);
+    SND.chips(6); setTimeout(() => SND.shuffle(), 450);
+    renderAll(); save();
   }
+  /* Shuffle a new shoe without touching the balance, profit and loss or hand history. */
+  $('bShoe').onclick = () => {
+    if (autoRun || busy) return;
+    resetShoe(true);
+    showView({ bets: S.pending });
+    SND.shuffle();
+    hint(`Fresh shoe: 8 decks shuffled, ${shoe.burned} cards burned. Your balance and profit and loss are unchanged.`);
+    renderAll(); save();
+  };
   $('fBal').addEventListener('submit', e => { e.preventDefault(); startOver(numOr($('startBal').value, 0)); });
   $('balPresets').innerHTML = [25, 50, 100, 250].map(v => `<button type="button" class="pill" data-v="${v}">${usdA(v)}</button>`).join('');
   $('balPresets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) startOver(+b.dataset.v); });
@@ -677,6 +708,8 @@
     if (S.lastHand && S.lastHand.pc) {
       showFlat(S.lastHand);
       setVerdict('Place your bets', 'Last hand: ' + (S.lastHand.outcome === 'T' ? 'Tie' : E.SIDE_NAMES[S.lastHand.outcome] + ' won') + ` ${Math.max(S.lastHand.pt, S.lastHand.bt)} to ${Math.min(S.lastHand.pt, S.lastHand.bt)}`, '', '');
+    } else if (S.fresh) {
+      setVerdict('New shoe', 'Freshly shuffled. Place your bets', '', '');
     } else {
       // a posed opening hand from the shoe, with no money on it
       const h = {}; E.deal(shoe, h);

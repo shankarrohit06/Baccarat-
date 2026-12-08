@@ -137,12 +137,15 @@
         <div class="lbl">Demo balance</div>
         <div class="big num" id="balBig">$100.00</div>
         <div class="chg" id="balChg"></div>
-        <form id="fBal" class="inline">
+        <form id="fBal" class="balform">
           <div><label for="startBal">Start over with</label><div class="money"><span>$</span><input id="startBal" type="number" inputmode="decimal" min="1" step="any" value="100"></div></div>
-          <button class="btn">Start over</button>
+          <div class="balbtns">
+            <button class="btn" id="bStart" title="Reset the balance and shuffle a new shoe">Start over</button>
+            <button class="btn" id="bShoe" type="button" title="Shuffle a new shoe; your balance stays as it is">Reset shoe</button>
+          </div>
         </form>
         <div class="pills" id="balPresets"></div>
-        <p class="rule1">Run out and it refills to your starting amount by itself. Your profit and loss keeps counting.</p>
+        <p class="rule1">Run out and it refills to your starting amount by itself, with a fresh shoe. Your profit and loss keeps counting.</p>
       </div>
 
       <div class="panel">

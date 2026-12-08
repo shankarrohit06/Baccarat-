@@ -162,6 +162,8 @@ legend{font-weight:600;color:var(--ink);font-size:14px;margin-bottom:8px}
 .chip:disabled{opacity:.4;cursor:default}
 .custom-pop{background:rgba(4,20,14,.82);border:1px solid rgba(234,208,138,.5);border-radius:14px;padding:12px;max-width:440px;width:100%;justify-self:center}
 .custom-pop .pills{margin-top:8px}
+.balform{display:grid;gap:10px}
+.balbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .inline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .acts{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .acts .grp{display:flex;gap:8px}
