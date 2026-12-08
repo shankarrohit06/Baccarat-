@@ -20,7 +20,10 @@ The user describes a betting strategy in plain words; we code it, simulate it an
    mirroring the Python one. `tests/test_web_engine.py` checks the two play identically.
 
 The website (`web/`, static, deployed by Netlify via `netlify.toml`) runs the same engine in the
-browser: a Play tab with a demo balance and autoplay, and a Simulate tab.
+browser: a Play tab with a demo balance and autoplay, and a Simulate tab. It is split into
+`engine.js`, `roads.js`, `table.js`, `sound.js`, `common.js`, `sim.js`, `play.js` and `style.css`;
+when publishing `web/index.html` as an Artifact, pass all of them in `files`. Smoke-test it with
+Playwright against `python -m http.server -d web 8765`.
 
 When the user asks how long a strategy lasts or where to stop, run
 `python -m baccarat find-stop <key>` and publish `reports/<key>-stop.html`. Always report the average

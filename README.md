@@ -15,16 +15,30 @@ Pure Python 3.10+, no dependencies (pytest only for tests).
 
 `web/` is a browser version that needs no server or build step:
 
-- **Play**: a baccarat table with a demo balance you set. Bet with chips by hand, or pick a
-  strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
+- **Play**: a baccarat table with a demo balance you set ($100 by default). Bet with $1 to $50
+  chips or a custom chip of any amount; Undo, Clear, Rebet, Double (rebet at twice the size) and
+  Deal. Cards are dealt face down from the shoe and turned over with sound, at Slow, Normal or
+  Fast pace. Pick a strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
+  If the balance runs out it refills to the starting amount by itself (autoplay stops there) and
+  the profit and loss keeps counting. A Scoreboard button at the bottom right opens every road:
+  bead plate, big road, big eye boy, small road, cockroach pig and an in-a-row strip, with
+  "if Banker / Player wins next" hints. Full screen keeps the table plus a rail with the
+  balance, P&L, the bets on the table and the previous hands.
 - **Simulate**: pick a strategy, bankroll, bet size, table limits, walk-away rules and up to
-  100,000 sessions. It shows the average result per session next to the share of sessions
-  ahead, the result per $100 bet, a histogram of results and sample bankroll paths. It can
-  also compare all 12 systems on the same cards.
+  100,000 sessions (defaults: $1,000 bankroll, $1 bets, $1 table minimum, up to 1,000 hands per
+  session). Every run deals fresh random shoes unless you type a seed. It shows the average
+  result per session next to the share of sessions ahead, the result per $100 bet, a histogram
+  of results and sample bankroll paths. It can also compare all 12 systems on the same cards.
+
+Files: `index.html` (markup), `style.css`, `engine.js` (the game), `roads.js` (scoreboard
+roads), `table.js` (cards, chips, table and road drawing), `sound.js` (sounds synthesised with
+Web Audio, no audio files), `common.js` (shared helpers), `sim.js` (Simulate tab) and `play.js`
+(Play tab).
 
 `web/engine.js` is a JavaScript port of the game, payouts, walk-away rules and strategies.
 `tests/test_web_engine.py` runs it under Node and checks it plays exactly like the Python code
-(same cards give the same hands, bets and bankroll to the cent).
+(same cards give the same hands, bets and bankroll to the cent). `tests/test_web_roads.py`
+checks the scoreboard roads.
 
 Run it locally with `python -m http.server -d web 8000` and open http://localhost:8000.
 
