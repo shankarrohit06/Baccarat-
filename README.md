@@ -20,7 +20,7 @@ Pure Python 3.10+, no dependencies (pytest only for tests).
   Deal. Cards are dealt face down from the shoe and turned over with sound, at Slow, Normal or
   Fast pace. Pick a strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
   If the balance runs out it refills to the starting amount by itself (autoplay stops there) and
-  the profit and loss keeps counting. A Scoreboard button at the bottom right opens every road:
+  the profit and loss keeps counting. A Scoreboard button at the bottom left opens every road:
   bead plate, big road, big eye boy, small road, cockroach pig and an in-a-row strip, with
   "if Banker / Player wins next" hints. Full screen keeps the table plus a rail with the
   balance, P&L, the bets on the table and the previous hands.
