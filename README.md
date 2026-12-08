@@ -11,6 +11,30 @@ hands that gives Banker about 45.9%, Player 44.6% and Tie 9.5%.
 
 Pure Python 3.10+, no dependencies (pytest only for tests).
 
+## Website
+
+`web/` is a browser version that needs no server or build step:
+
+- **Play**: a baccarat table with a demo balance you set. Bet with chips by hand, or pick a
+  strategy and let it play at Watch, Quick or Turbo speed, with walk-away rules.
+- **Simulate**: pick a strategy, bankroll, bet size, table limits, walk-away rules and up to
+  100,000 sessions. It shows the average result per session next to the share of sessions
+  ahead, the result per $100 bet, a histogram of results and sample bankroll paths. It can
+  also compare all 12 systems on the same cards.
+
+`web/engine.js` is a JavaScript port of the game, payouts, walk-away rules and strategies.
+`tests/test_web_engine.py` runs it under Node and checks it plays exactly like the Python code
+(same cards give the same hands, bets and bankroll to the cent).
+
+Run it locally with `python -m http.server -d web 8000` and open http://localhost:8000.
+
+**Hosting on Netlify** (free, redeploys on every push): in Netlify choose *Add new site* →
+*Import an existing project* → *GitHub*, pick this repository and the branch to deploy, and
+click *Deploy*. `netlify.toml` already sets the publish directory to `web` with no build command.
+
+To add a strategy to the website, add a class and an entry to `STRATEGIES` in `web/engine.js`
+that mirror the Python strategy, and the cross-check test will compare them.
+
 ## Run it
 
 ```bash

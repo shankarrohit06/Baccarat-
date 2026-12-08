@@ -1,0 +1,11 @@
+# Netlify serves the website in web/: plain HTML and JavaScript, no build step.
+# Connect this GitHub repository in Netlify and every push to the branch redeploys the site.
+[build]
+  publish = "web"
+  command = "echo 'No build step: web/ is a static site'"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

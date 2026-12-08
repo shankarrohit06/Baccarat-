@@ -16,6 +16,11 @@ The user describes a betting strategy in plain words; we code it, simulate it an
    $5 minimum, no table max, 1,000 sessions, all-in when short).
 5. Publish `reports/<key>.html` with the Artifact tool so the user can see the charts, and report
    the headline numbers.
+6. Add the strategy to the website too: a class plus a `STRATEGIES` entry in `web/engine.js`
+   mirroring the Python one. `tests/test_web_engine.py` checks the two play identically.
+
+The website (`web/`, static, deployed by Netlify via `netlify.toml`) runs the same engine in the
+browser: a Play tab with a demo balance and autoplay, and a Simulate tab.
 
 When the user asks how long a strategy lasts or where to stop, run
 `python -m baccarat find-stop <key>` and publish `reports/<key>-stop.html`. Always report the average
